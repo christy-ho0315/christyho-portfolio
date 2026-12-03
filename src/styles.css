@@ -991,6 +991,18 @@ html[lang="zh-TW"] .unified-work-hero .work-filter-bar button{flex:0 0 auto;min-
 
 /* Persistent global navigation */
 .site-header{position:sticky;top:0;z-index:100}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width:850px) {
+    html, body { overflow: hidden; overscroll-behavior: none; }
+    #root { height: 100dvh; background: #f0ecdf; }
+    #portfolio-content {
+      height: 100%;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+    #portfolio-content:has([aria-modal="true"]) { overflow-y: hidden; }
+  }
+}
 @media (max-width:850px), (hover:none) and (pointer:coarse) {
   .unified-work-card .work-cover > span,
   .unified-work-card .work-card-action,

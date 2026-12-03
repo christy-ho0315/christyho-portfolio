@@ -146,15 +146,23 @@ function Link({ to, children, className = "", onNavigate }: { to: string; childr
   return <a className={linkClassName} href={resolvedTo} onClick={(event) => { event.preventDefault(); onNavigate(resolvedTo); }}>{destinationLabel ? <><span className="context-back-arrow" aria-hidden="true">←︎</span><span>{destinationLabel}</span></> : children}</a>;
 }
 
+const portfolioScrollSurface = () => {
+  const content = document.getElementById("portfolio-content");
+  return content && getComputedStyle(content).overflowY === "auto" ? content : window;
+};
+
 function ScrollToTopButton() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const updateVisibility = () => setVisible(window.scrollY > 420);
+    const updateVisibility = () => {
+      const surface = portfolioScrollSurface();
+      setVisible((surface instanceof HTMLElement ? surface.scrollTop : window.scrollY) > 420);
+    };
     updateVisibility();
-    window.addEventListener("scroll", updateVisibility, { passive: true });
-    return () => window.removeEventListener("scroll", updateVisibility);
+    window.addEventListener("scroll", updateVisibility, { passive: true, capture: true });
+    return () => window.removeEventListener("scroll", updateVisibility, true);
   }, []);
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const scrollToTop = () => portfolioScrollSurface().scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   return <button className={`scroll-to-top${visible ? " is-visible" : ""}`} type="button" onClick={scrollToTop} aria-label="Scroll back to the top"><span aria-hidden="true">↑︎</span></button>;
 }
 
@@ -1121,7 +1129,7 @@ function Footer({ onNavigate }: { onNavigate: (to: string) => void }) {
 
 export default function App() {
   const [route, setRoute] = useState(currentRoute);
-  const navigate = (to: string) => { window.history.pushState({ portfolioNavigation: true }, "", to); setRoute(currentRoute()); window.scrollTo({ top: 0 }); };
+  const navigate = (to: string) => { window.history.pushState({ portfolioNavigation: true }, "", to); setRoute(currentRoute()); portfolioScrollSurface().scrollTo({ top: 0 }); };
   useEffect(() => { const pop = () => setRoute(currentRoute()); window.addEventListener("popstate", pop); return () => window.removeEventListener("popstate", pop); }, []);
   useEffect(() => { document.title = `${route.collection ?? (route.path === "/" ? "Portfolio" : route.path.slice(1))} — Christy Ho`; }, [route]);
   const page = useMemo(() => {
@@ -1136,5 +1144,5 @@ export default function App() {
     if (route.path === "/project" && route.collection) return <ProjectDetail collection={route.collection} onNavigate={navigate} />;
     return <NotFound onNavigate={navigate} />;
   }, [route]);
-  return <><Navbar onNavigate={navigate} />{page}<ScrollToTopButton /><Footer onNavigate={navigate} /></>;
+  return <><Navbar onNavigate={navigate} /><div id="portfolio-content">{page}<Footer onNavigate={navigate} /></div><ScrollToTopButton /></>;
 }
