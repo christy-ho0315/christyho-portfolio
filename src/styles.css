@@ -1001,11 +1001,23 @@ html[lang="zh-TW"] .unified-work-hero .work-filter-bar button{flex:0 0 auto;min-
   }
 }
 @media (max-width:850px) {
+  #root {
+    padding-top: calc(72px + env(safe-area-inset-top));
+  }
   .site-header {
+    position: fixed;
+    inset: 0 0 auto;
     height: calc(72px + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
     background: #f0ecdf;
     backdrop-filter: none;
+  }
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: -100px 0 100%;
+    background: inherit;
+    pointer-events: none;
   }
   .site-header nav {
     top: 100%;
