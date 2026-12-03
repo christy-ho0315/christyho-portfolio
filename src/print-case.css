@@ -1,0 +1,119 @@
+.print-case {
+  display: flow-root;
+  padding-bottom: 6rem;
+  background: var(--case-paper);
+  color: var(--case-ink);
+}
+
+.print-case-rolla {
+  --case-paper: #f3f0e7;
+  --case-ink: #243236;
+  --case-panel: #e2e9e1;
+  --case-accent: #255668;
+  --case-shadow: #cbd5cc;
+}
+
+.print-case-summer-book-jackets {
+  --case-paper: #fbf7f3;
+  --case-ink: #342c40;
+  --case-panel: #f3e8ee;
+  --case-accent: #684779;
+  --case-shadow: #e4d8e9;
+}
+
+.print-case .print-case-header {
+  background: var(--case-panel);
+}
+
+.print-case-summer-book-jackets .print-case-header {
+  background: radial-gradient(ellipse at top right, #dfd6f3, transparent 65%),
+    linear-gradient(120deg, #e8f1ea, var(--case-panel) 65%);
+}
+
+.print-case .print-case-header h1 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+  .print-case .print-case-header h1 {
+    align-content: center;
+    min-block-size: calc(clamp(3rem, 7vw, 7rem) + clamp(3rem, 6vw, 6rem) + .82em);
+    margin: 0;
+  }
+}
+
+.print-case .print-case-header h1 em {
+  color: var(--case-accent);
+}
+
+.rolla-brand-mark {
+  position: relative;
+  width: clamp(75px, 10vw, 140px);
+  aspect-ratio: 1.4;
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+}
+
+.print-case-feature .rolla-brand-mark img {
+  position: absolute;
+  width: 170%;
+  max-width: none;
+  height: auto;
+  left: -40%;
+  top: -109%;
+}
+
+.print-case .climate-project-meta { max-width: none; }
+
+.print-case h2 {
+  color: var(--case-accent);
+  font-size: .85rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.print-case-feature, .print-case-details {
+  width: calc(100% - clamp(2rem, 8vw, 8rem));
+  max-width: 1200px;
+  margin: clamp(3rem, 8vw, 8rem) auto 0;
+}
+
+.print-case-feature h2, .print-case-details h2 { margin: 0 0 1.5rem; }
+.print-case-summer-book-jackets .print-case-feature { text-align: center; max-width: 980px; }
+.print-case-feature img, .print-case-gallery img { display: block; width: 100%; height: auto; }
+.print-case-summer-book-jackets img { border-radius: .85rem; }
+.print-case-feature p { max-width: 65ch; margin: 1.75rem auto 0; line-height: 1.7; }
+.print-case .print-case-gallery {
+  margin: 0;
+  width: 100%;
+  columns: 2;
+  padding: 0;
+}
+.print-case-gallery button { cursor: zoom-in; }
+.print-case .print-case-flat-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.print-case-flat-gallery > :only-child {
+  grid-column: 1 / -1;
+}
+
+.print-case-rolla .print-case-flat-gallery .ok-gallery-item {
+  mix-blend-mode: multiply;
+}
+
+.print-case-rolla .print-case-flat-gallery .ok-gallery-item:hover img {
+  transform: none;
+  filter: none;
+}
+
+@media (max-width: 700px) {
+  .print-case .print-case-gallery { columns: 1; }
+}

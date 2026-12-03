@@ -1,6 +1,29 @@
 export type PortfolioAsset = { id: string; kind: string; collection: string; title: string; src: string; document?: string; original: string };
 
 export const portfolioAssets: PortfolioAsset[] = [
+  ...[
+    [1, "The Summer I Turned Pretty trilogy front covers"],
+    [2, "Patterned covers beneath the dust jackets"],
+    [3, "Inside flaps and jacket details"],
+    [4, "Back covers of the trilogy"],
+    [6, "The Summer I Turned Pretty front-cover detail"],
+    [7, "The three book spines"],
+  ].map(([number, title]) => ({
+    id: `summer-book-jackets-${number}`,
+    kind: "Design",
+    collection: "summer-book-jackets",
+    title: String(title),
+    src: `/portfolio/design/book-jackets/${number}.jpg`,
+    original: `Design/Book Cover Design/ART483A Book Cover Design-${number}.jpg`,
+  })),
+  ...Array.from({ length: 8 }, (_, index) => ({
+    id: `rolla-${index + 1}`,
+    kind: "Design",
+    collection: "rolla",
+    title: index === 0 ? "Rolla packaging collection" : `Rolla packaging photo ${index + 1}`,
+    src: `/portfolio/design/rolla/${index + 1}.jpg`,
+    original: `Design/Packaging Design/Christy_Ho_Project2_Packaging-${index + 1}.jpg`,
+  })),
   {
     "id": "design-000-accounting-technology-and-data-analytics",
     "kind": "Design",

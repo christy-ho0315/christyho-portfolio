@@ -2,12 +2,52 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { portfolioAssets, type PortfolioAsset } from "./data/assets";
 import { dairyImages } from "./data/dairy";
 import { translateToZh } from "./i18n";
+import "./print-case.css";
 
 type Route = { path: string; collection?: string };
+
+const workReturnPaths = {
+  All: "/work",
+  "Branding & Merchandise": "/branding",
+  "Packaging Design": "/packaging",
+  "Print & Editorial": "/print",
+  Photography: "/photography",
+  "Creative Tech": "/tech",
+} as const;
+type WorkFilter = keyof typeof workReturnPaths;
+const designFilters = {
+  "Branding & Merchandise": ["Lunar New Year Event Branding", "Cultural T-Shirt Design", "Cultural Stickers Design"],
+  "Packaging Design": ["Rolla: Film Photography Packaging", "Generative Vinyl Design"],
+  "Print & Editorial": ["The Summer I Turned Pretty: Trilogy Cover Design", "IDLE: Y2K Magazine", "This Isn’t: Climate Crisis Posters", "Typography 101 Brochure", "Photobooth & Stamp Cards"],
+} satisfies Partial<Record<WorkFilter, string[]>>;
+const designFilterEntries = Object.entries(designFilters);
+const rememberWorkFilter = (filter: keyof typeof workReturnPaths) => sessionStorage.setItem("portfolio-work-return", workReturnPaths[filter]);
+const workReturnPath = () => sessionStorage.getItem("portfolio-work-return") || "/work";
 
 const collections = Array.from(new Set(portfolioAssets.map((item) => item.collection)));
 const byKind = (kind: string) => portfolioAssets.filter((item) => item.kind === kind);
 const coverFor = (name: string) => portfolioAssets.find((item) => item.collection === name)!;
+const coverPositionFor = (title: string) => title === "This Isn’t: Climate Crisis Posters" ? "center 30%" : title === "Generative Vinyl Design" ? "45% 76%" : title === "UC San Diego Graduation Portraits" ? "center top" : title === "Drink (Shot) Dispenser" ? "center 85%" : "center";
+const simpleGraphicCovers = new Set([
+  "This Isn’t: Climate Crisis Posters",
+  "IDLE: Y2K Magazine",
+  "Icons & Silhouettes",
+  "Photobooth & Stamp Cards",
+  "Lunar New Year Event Branding",
+  "Typography 101 Brochure",
+]);
+const coverClassFor = (title: string) => [
+  simpleGraphicCovers.has(title) ? "cover-graphic-simple" : "",
+  title === "This Isn’t: Climate Crisis Posters" ? "cover-climate" : "",
+  title === "IDLE: Y2K Magazine" ? "cover-idle" : "",
+  title === "UC San Diego Graduation Portraits" ? "cover-graduation" : "",
+  title === "Icons & Silhouettes" ? "cover-icons" : "",
+  title === "Lunar New Year Event Branding" ? "cover-lunar" : "",
+  title === "Photobooth & Stamp Cards" ? "cover-tsa-dinner" : "",
+  title === "Cultural Stickers Design" ? "cover-stickers-photo" : "",
+  title === "Generative Vinyl Design" ? "cover-vinyl" : "",
+  title === "MILK+T: Boba Kiosk Design" ? "cover-kiosk" : "",
+].filter(Boolean).map((name) => ` ${name}`).join("");
 const cleanTitle = (title: string) => title.replace(/[-_]/g, " ").replace(/\s+copy$/i, "");
 
 function currentRoute(): Route {
@@ -97,11 +137,13 @@ function LanguageSwitcher() {
 
 function Link({ to, children, className = "", onNavigate }: { to: string; children: React.ReactNode; className?: string; onNavigate: (to: string) => void }) {
   const childText = Array.isArray(children) ? children.filter((child) => typeof child === "string" || typeof child === "number").join("") : typeof children === "string" || typeof children === "number" ? String(children) : "";
-  const isBackLink = childText.trim().startsWith("←");
-  const destinationLabel = isBackLink ? to === "/design" ? "Back to Graphic Design" : to === "/photography" ? "Back to Photography" : to === "/tech" ? "Back to Creative Tech" : null : null;
+  const isBackLink = childText.trim().startsWith("←︎");
+  const isLegacyWorkPath = ["/design", "/photography", "/tech"].includes(to);
+  const resolvedTo = isBackLink && (isLegacyWorkPath || to === "/work") ? workReturnPath() : to;
+  const destinationLabel = isBackLink && (isLegacyWorkPath || to === "/work") ? "Back to Work" : null;
   if (isBackLink && !destinationLabel) return null;
   const linkClassName = [className, destinationLabel ? "context-back-link" : ""].filter(Boolean).join(" ");
-  return <a className={linkClassName} href={to} onClick={(event) => { event.preventDefault(); onNavigate(to); }}>{destinationLabel ? <><span className="context-back-arrow" aria-hidden="true">←</span><span>{destinationLabel}</span></> : children}</a>;
+  return <a className={linkClassName} href={resolvedTo} onClick={(event) => { event.preventDefault(); onNavigate(resolvedTo); }}>{destinationLabel ? <><span className="context-back-arrow" aria-hidden="true">←︎</span><span>{destinationLabel}</span></> : children}</a>;
 }
 
 function ScrollToTopButton() {
@@ -113,28 +155,20 @@ function ScrollToTopButton() {
     return () => window.removeEventListener("scroll", updateVisibility);
   }, []);
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  return <button className={`scroll-to-top${visible ? " is-visible" : ""}`} type="button" onClick={scrollToTop} aria-label="Scroll back to the top"><span aria-hidden="true">↑</span></button>;
+  return <button className={`scroll-to-top${visible ? " is-visible" : ""}`} type="button" onClick={scrollToTop} aria-label="Scroll back to the top"><span aria-hidden="true">↑︎</span></button>;
 }
 
 function Navbar({ onNavigate }: { onNavigate: (to: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [workOpen, setWorkOpen] = useState(false);
   return (
     <header className="site-header">
       <Link className="brand" to="/" onNavigate={onNavigate} aria-label="Christy Ho — home"><FlowerLogo variant="compact" /></Link>
       <button className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}><span /><span /><span /><b className="sr-only">Menu</b></button>
       <nav id="main-nav" className={open ? "nav-open" : ""} aria-label="Main navigation">
         <LanguageSwitcher />
-        <Link to="/" onNavigate={(to) => { onNavigate(to); setOpen(false); setWorkOpen(false); }}>Home</Link>
-        <div className="work-menu">
-          <button type="button" aria-haspopup="true" aria-expanded={workOpen} onClick={() => setWorkOpen((value) => !value)}>Work <span aria-hidden="true">↓</span></button>
-          <div className={`work-dropdown ${workOpen ? "is-open" : ""}`}>
-            <Link to="/photography" onNavigate={(to) => { onNavigate(to); setOpen(false); setWorkOpen(false); }}>Photography</Link>
-            <Link to="/design" onNavigate={(to) => { onNavigate(to); setOpen(false); setWorkOpen(false); }}>Graphic Design</Link>
-            <Link to="/tech" onNavigate={(to) => { onNavigate(to); setOpen(false); setWorkOpen(false); }}>Creative Tech</Link>
-          </div>
-        </div>
-        <Link to="/contact" onNavigate={(to) => { onNavigate(to); setOpen(false); setWorkOpen(false); }}>About</Link>
+        <Link to="/" onNavigate={(to) => { onNavigate(to); setOpen(false); }}>Home</Link>
+        <Link to="/work" onNavigate={(to) => { onNavigate(to); setOpen(false); }}>Work</Link>
+        <Link to="/contact" onNavigate={(to) => { onNavigate(to); setOpen(false); }}>About</Link>
       </nav>
     </header>
   );
@@ -185,7 +219,7 @@ function Hero({ onNavigate }: { onNavigate: (to: string) => void }) {
       <p className="eyebrow reveal">D E S I G N · C R E A T E · C A P T U R E</p>
       <h1 className="reveal delay-one">Christy Ho</h1>
       <p className="home-subhead reveal delay-one">Making things worth seeing and moments worth keeping.</p>
-      <Link className="intro-scroll" to="#work-preview" onNavigate={() => document.querySelector("#work-preview")?.scrollIntoView({ behavior: "smooth" })}>Discover my work <span>↓</span></Link>
+      <Link className="intro-scroll" to="#work-preview" onNavigate={() => document.querySelector("#work-preview")?.scrollIntoView({ behavior: "smooth" })}>Discover my work <span>↓︎</span></Link>
       <p className="home-trail-note">move around<br />leave a little trail</p>
       <p className="mobile-tap-note">tap anywhere to reveal a photo ✦</p>
     </section>
@@ -198,7 +232,7 @@ function ProjectCard({ name, index, onNavigate }: { name: string; index: number;
   return (
     <Link className="project-card" to={`/project/${encodeURIComponent(name)}`} onNavigate={onNavigate}>
       <div className="card-image"><img src={cover.src} alt={`${name} project cover`} loading="lazy" /><span>{String(index + 1).padStart(2, "0")}</span></div>
-      <div className="card-meta"><h3>{name.replace(/ — /g, " / ")}</h3><p>{cover.kind} · {count} {count === 1 ? "piece" : "pieces"}</p><b aria-hidden="true">↗</b></div>
+      <div className="card-meta"><h3>{name.replace(/ — /g, " / ")}</h3><p>{cover.kind} · {count} {count === 1 ? "piece" : "pieces"}</p><b aria-hidden="true">↗︎</b></div>
     </Link>
   );
 }
@@ -207,7 +241,7 @@ function FilmStrip({ onNavigate }: { onNavigate: (to: string) => void }) {
   const film = byKind("Photography").filter((item) => item.collection.startsWith("Film")).slice(0, 8);
   return (
     <section className="film-section">
-      <div className="section-heading"><div><p className="eyebrow">35mm observations</p><h2>Life, left a little<br /><em>unpolished.</em></h2></div><Link className="round-link" to="/photography" onNavigate={onNavigate}>View photography <span>↗</span></Link></div>
+      <div className="section-heading"><div><p className="eyebrow">35mm observations</p><h2>Life, left a little<br /><em>unpolished.</em></h2></div><Link className="round-link" to="/photography" onNavigate={onNavigate}>View photography <span>↗︎</span></Link></div>
       <div className="film-strip">{film.map((asset) => <figure key={asset.id}><img src={asset.src} alt={cleanTitle(asset.title)} loading="lazy" /></figure>)}</div>
     </section>
   );
@@ -216,9 +250,9 @@ function FilmStrip({ onNavigate }: { onNavigate: (to: string) => void }) {
 function ClickyKeeb() {
   const keys = [
     { label: "C", title: "C — Create ✦", message: "I love playing with colors, trying different ideas, and making things that feel like me.", tone: "sage", pitch: 176 },
-    { label: "H", title: "H — Hi, It's Me! ♡", message: "Hey, I'm Christy! Just someone who loves being creative and making a little bit of everything.", tone: "cream", pitch: 208 },
+    { label: "H", title: "H — Hi, It's Me! ♡︎", message: "Hey, I'm Christy! Just someone who loves being creative and making a little bit of everything.", tone: "cream", pitch: 208 },
     { label: "✿", title: "✿ — Little Moments", message: "I love taking photos, exploring new places, and capturing memories I can look back on.", tone: "brown", pitch: 246 },
-    { label: "♥", title: "♥ — Things I Love", message: "Dancing, photography, spending time with my favorite people, and all the little things that make me happy.", tone: "forest", pitch: 294 },
+    { label: "♥︎", title: "♥︎ — Things I Love", message: "Dancing, photography, spending time with my favorite people, and all the little things that make me happy.", tone: "forest", pitch: 294 },
   ];
   const [active, setActive] = useState<number | null>(null);
   const [message, setMessage] = useState("Press a key and say hello.");
@@ -264,17 +298,115 @@ function ClickyKeeb() {
   </section>;
 }
 
+type ShowcaseProject = { title: string; image: string; path: string; year?: string };
+
+type WorkCategory = "Graphic Design" | "Photography" | "Creative Tech";
+type UnifiedProject = ShowcaseProject & { category: WorkCategory };
+
+const rollaTitle = "Rolla: Film Photography Packaging";
+const summerBookTitle = "The Summer I Turned Pretty: Trilogy Cover Design";
+const summerBookProject: UnifiedProject = {
+  category: "Graphic Design",
+  title: summerBookTitle,
+  year: "2026",
+  image: coverFor("summer-book-jackets").src,
+  path: "/project/summer-book-jackets",
+};
+const rollaProject: UnifiedProject = {
+  category: "Graphic Design",
+  title: rollaTitle,
+  year: "2026",
+  image: coverFor("rolla").src,
+  path: "/project/rolla",
+};
+
+function WorkCover({ project, eager }: { project: UnifiedProject; eager: boolean }) {
+  const [orientation, setOrientation] = useState<"landscape" | "portrait" | "square">("landscape");
+  return <figure className={`work-cover work-cover-${orientation}`}><img src={project.image} alt={`${project.title} project preview`} loading={eager ? "eager" : "lazy"} style={{ objectPosition: coverPositionFor(project.title) }} onLoad={(event) => { const image = event.currentTarget; const ratio = image.naturalWidth / image.naturalHeight; setOrientation(ratio < .88 ? "portrait" : ratio > 1.12 ? "landscape" : "square"); }} /><span>View project ↗︎</span></figure>;
+}
+
+function UnifiedWorkPage({ onNavigate, initialFilter = "All" }: { onNavigate: (to: string) => void; initialFilter?: WorkFilter }) {
+  const [activeFilter, setActiveFilter] = useState<WorkFilter>(initialFilter);
+  const filters = Object.keys(workReturnPaths) as WorkFilter[];
+  const projects: UnifiedProject[] = [
+    { category: "Graphic Design", title: "This Isn’t: Climate Crisis Posters", year: "2026", image: "/portfolio/design/climate-poster-home-clean.jpg", path: "/folder/Climate%20Change%20Poster%202026" },
+    { category: "Graphic Design", title: "IDLE: Y2K Magazine", year: "2026", image: coverFor("Y2K Magazine").src, path: "/folder/Y2K%20Magazine" },
+    { category: "Graphic Design", title: "Icons & Silhouettes", year: "2026", image: "/portfolio/design/icons-silhouettes-men-transparent.png", path: "/folder/CSUF%20Business%20Web%20Icons%20and%20Silhouettes" },
+  { category: "Graphic Design", title: "Photobooth & Stamp Cards", year: "2026", image: "/portfolio/design/tsa-dinner-night-cover-original-marks.png", path: "/project/CSUF%20Taiwanese%20Student%20Association" },
+    { category: "Graphic Design", title: "Cultural T-Shirt Design", year: "2025", image: "/portfolio/design/design-016-tsa2026-60-jpg.jpg", path: "/project/CSUF%20Taiwanese%20Student%20Association%20%E2%80%94%20T-Shirt" },
+    { category: "Graphic Design", title: "Cultural Stickers Design", year: "2024", image: "/portfolio/design/cultural-stickers-laptop-cover.png", path: "/project/CSUF%20Taiwanese%20Student%20Association%20%E2%80%94%20Stickers" },
+    { category: "Graphic Design", title: "Lunar New Year Event Branding", year: "2025", image: "/portfolio/design/event-branding/lunar-new-year-logo-transparent.png", path: "/project/Event%20Branding" },
+    { category: "Graphic Design", title: "Shego: Villain Lettering", year: "2025", image: "/portfolio/design/design-032-6b107dbb046.jpg", path: "/project/Lettering" },
+    { category: "Graphic Design", title: "Typography 101 Brochure", year: "2024", image: "/portfolio/design/typography-101-mark-dark-brown-transparent.png", path: "/project/Typography%20Brochure" },
+    { category: "Photography", title: "UC San Diego Graduation Portraits", year: "2026", image: coverFor("Digital — FUFU").src, path: "/project/Digital%20%E2%80%94%20FUFU" },
+    { category: "Photography", title: "CSUF Graduation Portraits", year: "2025", image: coverFor("Digital — Noelle").src, path: "/project/Digital%20%E2%80%94%20Noelle" },
+    { category: "Photography", title: "UCLA Graduation Portraits", year: "2026", image: coverFor("Digital — Sam").src, path: "/project/Digital%20%E2%80%94%20Sam" },
+    { category: "Photography", title: "Petals & Identity", year: "2025", image: coverFor("Digital — Self-Portrait").src, path: "/project/Digital%20%E2%80%94%20Self-Portrait" },
+    { category: "Photography", title: "Same Place, Different Moments", year: "2025", image: coverFor("Film — Color — with ppl").src, path: "/folder/Film%20%E2%80%94%20Color" },
+    { category: "Photography", title: "Behind the Curtain", year: "2025", image: coverFor("Film — B&W Photobooth").src, path: "/project/Film%20%E2%80%94%20B%26W%20Photobooth" },
+    { category: "Creative Tech", title: "Generative Vinyl Design", year: "2026", image: "/portfolio/tech/vinyl-cover-full-bleed.jpg", path: "/project/Vinyl%20Front%3ABack%20Cover%20using%20Processing%20" },
+    { category: "Creative Tech", title: "MILK+T: Boba Kiosk Design", year: "2025", image: coverFor("Kiosk Design").src, path: "/project/Kiosk%20Design" },
+    { category: "Creative Tech", title: "Drink (Shot) Dispenser", year: "2026", image: coverFor("Drink (Shot) Dispenser").src, path: "/project/Drink%20(Shot)%20Dispenser" },
+  ];
+  const mixedProjects = [
+    projects[0], projects[9], projects[1], projects[15], projects[2], projects[10],
+    projects[3], projects[11], projects[16], projects[4], projects[12], projects[5],
+    projects[13], projects[6], projects[17], projects[14], projects[7], projects[8],
+  ];
+  const allProjects = [summerBookProject, rollaProject, ...projects];
+  const designTitles = (designFilters as Partial<Record<WorkFilter, string[]>>)[activeFilter];
+  const visibleProjects = activeFilter === "All"
+    ? [summerBookProject, rollaProject, ...mixedProjects]
+    : designTitles
+      ? designTitles.flatMap((title) => allProjects.filter((project) => project.title === title))
+      : allProjects.filter((project) => project.category === activeFilter);
+  useEffect(() => rememberWorkFilter(activeFilter), [activeFilter]);
+  return <main id="main" className="unified-work-page">
+    <section className="unified-work-shell">
+      <header className="unified-work-hero"><p className="eyebrow">Selected work</p><h1>Ideas made visible,<br /><em>stories worth keeping.</em></h1><div className="work-filter-bar" role="group" aria-label="Filter portfolio projects">{filters.map((filter) => <button className={activeFilter === filter ? "is-active" : ""} type="button" aria-pressed={activeFilter === filter} onClick={() => { rememberWorkFilter(filter); setActiveFilter(filter); }} key={filter}>{filter}</button>)}</div></header>
+      <div className={`unified-work-grid${activeFilter === "All" ? " is-all-filter" : ""}`}>{visibleProjects.map((project, index) => <Link className={`unified-work-card work-card-${project.category.toLowerCase().replace(/\s+/g, "-")}${coverClassFor(project.title)}${activeFilter === "All" || designTitles ? " graphic-tab-plain" : ""}`} to={project.path} onNavigate={onNavigate} key={project.title}><WorkCover project={project} eager={index < 4} /><div><p>{designTitles ? activeFilter : project.title === "Icons & Silhouettes" ? "Digital Illustration" : project.title === "Shego: Villain Lettering" ? "Custom Lettering" : project.category === "Graphic Design" ? designFilterEntries.find(([, titles]) => titles.includes(project.title))?.[0] ?? project.category : project.category}</p><h2>{project.title}</h2><small>{project.year}</small><span className="work-card-action">View project ↗︎</span></div></Link>)}</div>
+    </section>
+  </main>;
+}
+
+function GraphicDesignCarousel({ projects, onNavigate }: { projects: ShowcaseProject[]; onNavigate: (to: string) => void }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const move = (direction: number) => rail.current?.scrollBy({ left: direction * Math.min(440, rail.current.clientWidth * .72), behavior: "smooth" });
+  return <div className="design-side-scroll" aria-label="Featured graphic design projects">
+    <div className="design-side-scroll-rail" ref={rail}>
+      {projects.map((project, index) => <Link className="design-side-card" to={project.path} onNavigate={onNavigate} key={project.title}><figure><img src={project.image} alt={`${project.title} preview`} loading={index === 0 ? "eager" : "lazy"} /></figure><div className="design-side-copy"><p>Graphic Design</p><h3>{project.title}</h3><span><small>{project.year}</small><b>View project ↗︎</b></span></div></Link>)}
+      <button className="design-side-card design-side-all" type="button" onClick={() => onNavigate("/design")}><span><small>End of selected work</small><strong>Explore all<br />Graphic Design</strong><i>View every project ↗︎</i></span></button>
+    </div>
+    <div className="design-side-controls"><p>Swipe sideways or use the arrows</p><div><button type="button" onClick={() => move(-1)} aria-label="Scroll graphic design projects left">←︎</button><button type="button" onClick={() => move(1)} aria-label="Scroll graphic design projects right">→︎</button></div></div>
+  </div>;
+}
+
+function PhotographyHangingGallery({ projects, onNavigate }: { projects: ShowcaseProject[]; onNavigate: (to: string) => void }) {
+  const galleryItems = projects.map((project) => ({ src: project.image, title: project.title, path: project.path }));
+  return <div className="photo-popup-gallery" aria-label="Featured photography gallery">
+    <div className="photo-popup-grid">
+      {galleryItems.map((item, index) => <Link className={`photo-popup-tile photo-popup-tile-${index + 1}`} to={item.path} onNavigate={onNavigate} key={item.title}>
+        <img src={item.src} alt={`${item.title} photograph`} loading="lazy" />
+        <span><strong>{item.title}</strong><small>Open collection ↗︎</small></span>
+      </Link>)}
+    </div>
+  </div>;
+}
+
 function Home({ onNavigate }: { onNavigate: (to: string) => void }) {
   const portrait = { src: "/portfolio/about-museum.JPG" };
-  const portals = [
-    { title: "Photography", note: "Portraits · Digital · Film", path: "/photography", tone: "green" },
-    { title: "Graphic Design", note: "Identity · Editorial · Lettering", path: "/design", tone: "brown" },
-    { title: "Creative Tech", note: "Creative code · Experiments", path: "/tech", tone: "blue" },
+  const featuredProjects = [
+    { ...rollaProject, description: "A coordinated packaging system for film stocks and photography accessories." },
+    { title: "IDLE: Y2K Magazine", category: "Graphic Design", year: "2026", description: "An editorial exploration of Y2K culture, technology, and identity.", image: coverFor("Y2K Magazine").src, path: "/folder/Y2K%20Magazine" },
+    { title: "Cultural T-Shirt Design", category: "Graphic Design", year: "2025", description: "Apparel designed for the CSUF Taiwanese Student Association.", image: "/portfolio/design/design-016-tsa2026-60-jpg.jpg", path: "/project/CSUF%20Taiwanese%20Student%20Association%20%E2%80%94%20T-Shirt" },
+    { title: "UC San Diego Graduation Portraits", category: "Photography", year: "2026", description: "A graduation portrait story shaped by architecture and natural light.", image: coverFor("Digital — FUFU").src, path: "/project/Digital%20%E2%80%94%20FUFU" },
+    { title: "Generative Vinyl Design", category: "Creative Tech", year: "2026", description: "A code-generated vinyl package inspired by ILLIT’s song “BOMB.”", image: "/portfolio/tech/vinyl-cover-full-bleed.jpg", path: "/project/Vinyl%20Front%3ABack%20Cover%20using%20Processing%20" },
+    { title: "Lunar New Year Event Branding", category: "Graphic Design", year: "2025", description: "A festive visual identity built around Lunar New Year symbols.", image: "/portfolio/design/event-branding/lunar-new-year-logo-transparent.png", path: "/project/Event%20Branding" },
   ];
   return <main id="main"><Hero onNavigate={onNavigate} />
-    <section id="work-preview" className="work-preview"><div className="work-preview-heading"><p className="eyebrow">Made along the way · 2024—2026</p><h2>Made in <em>Many Ways.</em></h2><p>A collection of my favorite projects across graphic design, photography, and interactive experiences. Different creative paths, all connected by my love for making and exploring new ideas.</p></div><div className="portal-grid">{portals.map((portal) => <Link className={`work-portal portal-${portal.tone}`} to={portal.path} onNavigate={onNavigate} key={portal.title}><div className="apple-folder" aria-hidden="true"><div className="folder-back" /><div className="folder-paper"><strong>{portal.title}</strong></div><div className="folder-front" /></div><div className="portal-copy"><p>{portal.note}</p><span>Open {portal.title} ↗</span></div></Link>)}</div></section>
+    <section id="work-preview" className="home-featured-work"><header><div><p className="eyebrow">Selected Work</p><h2>Made in <em>Many Ways.</em></h2></div><Link to="/work" onNavigate={onNavigate}>View all work ↗︎</Link></header><div className="home-featured-grid">{featuredProjects.map((project, index) => <Link className={`home-featured-card home-featured-${project.category.toLowerCase().replace(/\s+/g, "-")}${coverClassFor(project.title)}`} to={project.path} onNavigate={onNavigate} key={project.title}><figure><img src={project.image} alt={`${project.title} project preview`} loading={index < 3 ? "eager" : "lazy"} style={{ objectPosition: coverPositionFor(project.title) }} /><span>View project ↗︎</span></figure><div className="home-featured-meta"><div><h3>{project.title}</h3><small>{project.year}</small></div><p><span>{project.category === "Graphic Design" ? designFilterEntries.find(([, titles]) => titles.includes(project.title))?.[0] ?? project.category : project.category}</span></p><p>{project.description}</p></div></Link>)}</div></section>
     <ClickyKeeb />
-    <section className="home-about"><figure className="about-photo"><img src={portrait.src} alt="Portrait of Christy Ho" loading="lazy" /><figcaption>hello, it’s me ♡</figcaption></figure><div className="about-copy"><p className="eyebrow">A little about me</p><h2>More than just design.<br /><em>A little bit of everything.</em></h2><p>When I'm not designing, you'll probably find me taking photos, dancing, hanging out with friends, or exploring new places. I love capturing memories, appreciating the little things, and spending time doing what makes me happy.</p><Link className="text-link" to="/contact" onNavigate={onNavigate}>More about me <span>↗</span></Link></div></section>
+    <section id="home-about" className="home-about"><figure className="about-photo"><img src={portrait.src} alt="Portrait of Christy Ho" loading="lazy" /><figcaption>hello, it’s me ♡︎</figcaption></figure><div className="about-copy"><p className="eyebrow">A little about me</p><h2>More than just design.<br /><em>A little bit of everything.</em></h2><p>When I'm not designing, you'll probably find me taking photos, dancing, hanging out with friends, or exploring new places. I love capturing memories, appreciating the little things, and spending time doing what makes me happy.</p><Link className="text-link" to="/contact" onNavigate={onNavigate}>More about me <span>↗︎</span></Link></div></section>
   </main>;
 }
 
@@ -328,20 +460,19 @@ function WorkIndex({ kind, title, intro, onNavigate }: { kind: string; title: st
       "CSUF Business Web Icons and Silhouettes — Icons": "design-000-accounting-technology-and-data-analytics",
       "CSUF Business Web Icons and Silhouettes": "design-005-silhouette-design-men-400x300png",
       "CSUF Taiwanese Student Association — Stickers": "design-stickers-img-1665",
-      "CSUF Taiwanese Student Association — T-Shirt": "design-017-tsa25-26-copy",
+      "CSUF Taiwanese Student Association — T-Shirt": "design-016-tsa2026-60-jpg",
       "CSUF Taiwanese Student Association": "design-020a-csuf-tsa-logo",
       "Climate Change Poster 2026": "design-024-poster-project-1-07",
       "Event Branding": "design-event-branding-social-2027",
-      "Lettering": "design-034-shegoo",
+      "Lettering": "design-032-6b107dbb046",
       "Y2K Magazine": "design-036-final-magazine",
       "Typography Brochure": "design-041-brochure-front",
     };
     const simpleCoverSources: Record<string, string> = {
-      "Climate Change Poster 2026": "/portfolio/design/stop-climate-change-transparent.png",
+      "Climate Change Poster 2026": "/portfolio/design/stop-climate-change-yellow-clean.png",
       "Y2K Magazine": "/portfolio/design/y2k-magazine/idle-masthead-transparent.png",
       "CSUF Taiwanese Student Association": "/portfolio/design/tsa-photobooth-lettering-transparent.png",
-      "CSUF Taiwanese Student Association — T-Shirt": "/portfolio/design/tsa-shirt-logo-transparent-v2.png",
-      "CSUF Taiwanese Student Association — Stickers": "/portfolio/design/sticker-boba-transparent.png",
+      "CSUF Taiwanese Student Association — Stickers": "/portfolio/design/stickers-img-1665.jpg",
       "Event Branding": "/portfolio/design/event-branding/lunar-new-year-logo-transparent.png",
       "Typography Brochure": "/portfolio/design/typography-101-mark-dark-brown-transparent.png",
     };
@@ -349,16 +480,17 @@ function WorkIndex({ kind, title, intro, onNavigate }: { kind: string; title: st
       const assets = portfolioAssets.filter((item) => project.collections.includes(item.collection));
       const cover = portfolioAssets.find((item) => item.id === coverIds[project.key]) ?? assets[0];
       const coverSrc = simpleCoverSources[project.key] ?? cover.src;
-      const isSimpleCover = Boolean(simpleCoverSources[project.key]) || ["CSUF Business Web Icons and Silhouettes", "CSUF Taiwanese Student Association", "CSUF Taiwanese Student Association — T-Shirt", "CSUF Taiwanese Student Association — Stickers", "Lettering"].includes(project.key);
+      const isSimpleCover = Boolean(simpleCoverSources[project.key]) || ["CSUF Business Web Icons and Silhouettes", "CSUF Taiwanese Student Association", "CSUF Taiwanese Student Association — Stickers"].includes(project.key);
       const isBusinessCover = project.key === "CSUF Business Web Icons and Silhouettes";
       const isPhotoboothCover = project.key === "CSUF Taiwanese Student Association";
       const isTshirtCover = project.key === "CSUF Taiwanese Student Association — T-Shirt";
+      const isLetteringCover = project.key === "Lettering";
       const isEventCover = project.key === "Event Branding";
       const isStickerCover = project.key === "CSUF Taiwanese Student Association — Stickers";
       const isY2kCover = project.key === "Y2K Magazine";
       const isTypographyCover = project.key === "Typography Brochure";
       const isClimateCover = project.key === "Climate Change Poster 2026";
-      return <Link className={`design-direct-project direct-color-${index % 4}${isSimpleCover ? " design-simple-cover" : ""}${isBusinessCover ? " design-business-cover" : ""}${isPhotoboothCover ? " design-photobooth-cover" : ""}${isTshirtCover ? " design-tshirt-cover" : ""}${isEventCover ? " design-event-cover" : ""}${isStickerCover ? " design-sticker-cover" : ""}${isY2kCover ? " design-y2k-cover" : ""}${isTypographyCover ? " design-typography-cover" : ""}${isClimateCover ? " design-climate-cover" : ""}`} to={project.destination} onNavigate={onNavigate} key={project.key} aria-label={`Open ${project.label}`}><div className="design-direct-image"><img className={isPhotoboothCover ? "photobooth-cover-color" : undefined} src={coverSrc} alt={`${project.label} project preview`} loading={index < 3 ? "eager" : "lazy"} />{isPhotoboothCover && <img className="photobooth-cover-black" src={coverSrc} alt="" aria-hidden="true" />}</div><div className="design-direct-copy"><small className="design-card-kicker">Graphic Design</small><strong>{project.label}</strong><small className="design-card-meta">{project.year}<span aria-hidden="true">View project ↗</span></small></div></Link>;
+      return <Link className={`design-direct-project direct-color-${index % 4}${isSimpleCover ? " design-simple-cover" : ""}${isBusinessCover ? " design-business-cover" : ""}${isPhotoboothCover ? " design-photobooth-cover" : ""}${isTshirtCover ? " design-tshirt-cover" : ""}${isLetteringCover ? " design-lettering-cover" : ""}${isEventCover ? " design-event-cover" : ""}${isStickerCover ? " design-sticker-cover" : ""}${isY2kCover ? " design-y2k-cover" : ""}${isTypographyCover ? " design-typography-cover" : ""}${isClimateCover ? " design-climate-cover" : ""}`} to={project.destination} onNavigate={onNavigate} key={project.key} aria-label={`Open ${project.label}`}><div className="design-direct-image"><img className={isPhotoboothCover ? "photobooth-cover-color" : undefined} src={coverSrc} alt={`${project.label} project preview`} loading={index < 3 ? "eager" : "lazy"} />{isPhotoboothCover && <img className="photobooth-cover-black" src={coverSrc} alt="" aria-hidden="true" />}</div><div className="design-direct-copy"><small className="design-card-kicker">Graphic Design</small><strong>{project.label}</strong><small className="design-card-meta">{project.year}<span aria-hidden="true">View project ↗︎</span></small></div></Link>;
     })}</div></main>;
   }
   if (kind === "Tech") {
@@ -366,10 +498,20 @@ function WorkIndex({ kind, title, intro, onNavigate }: { kind: string; title: st
     const folderTitles: Record<string, string> = { "Kiosk Design": "MILK+T: Boba Kiosk Design", "Vinyl Front:Back Cover using Processing ": "Generative Vinyl Design", "Drink (Shot) Dispenser": "Drink (Shot) Dispenser" };
     return <main id="main" className="inner-page work-index work-index-tech"><header className="page-hero"><h1>{title}</h1><p>{intro}</p></header><div className="keepsake-project-grid">{names.map((folder, index) => { const assets = portfolioAssets.filter((item) => item.collection === folder); const folderTitle = folderTitles[folder] ?? folder.trim(); return <Link className={`exact-keepsake keepsake-color-${index % 4}`} to={`/project/${encodeURIComponent(folder)}`} onNavigate={onNavigate} key={folder} aria-label={`Open ${folderTitle}`}><div className="exact-keepsake-photos" aria-hidden="true">{assets.slice(0, 3).map((asset, assetIndex) => <img className={`exact-photo exact-photo-${assetIndex + 1}`} src={asset.src} alt="" loading="eager" key={asset.id} />)}</div><div className="exact-keepsake-front"><div className="exact-stickers" aria-hidden="true"><FlowerLogo variant="flower" /><span>✿</span></div><div className="exact-label"><strong>{folderTitle}</strong><small>{folderYears[folder] ?? "2026"}</small></div></div></Link>; })}</div></main>;
   }
-  return <main id="main" className={`inner-page work-index work-index-${kindClass}`}><header className="page-hero"><h1>{title}</h1><p>{intro}</p></header><div className="showcase-grid">{names.map((name, index) => { const cover = coverFor(name); const count = portfolioAssets.filter((item) => item.collection === name).length; const displayName = name === "Digital — FUFU" ? "UC San Diego Graduation Portraits" : name === "Digital — Noelle" ? "CSUF Graduation Portraits" : name === "Digital — Sam" ? "UCLA Graduation Portraits" : name === "Digital — Self-Portrait" ? "Petals & Identity" : name === "Film — B&W Photobooth" ? "Behind the Curtain" : name === "Film — Color" ? "Same Place, Different Moments" : name === "Kiosk Design" ? "MILK+T: Boba Kiosk Design" : name.startsWith("Vinyl Front:Back Cover") ? "Generative Vinyl Design" : name.replace(/ — /g, " / "); return <Link className={`showcase-card${name === "Kiosk Design" ? " kiosk-showcase-card" : ""}`} to={`/project/${encodeURIComponent(name)}`} onNavigate={onNavigate} key={name}><div className="showcase-image"><img src={cover.src} alt={`${displayName} collection cover`} loading={index < 3 ? "eager" : "lazy"} /><span className="showcase-index">{String(index + 1).padStart(2, "0")}</span><span className="showcase-open">Open collection ↗</span></div><div className="showcase-copy"><p>{cover.kind} · {count} {count === 1 ? "piece" : "pieces"}</p><h2>{displayName}</h2><span aria-hidden="true">↗</span></div></Link>; })}</div></main>;
+  return <main id="main" className={`inner-page work-index work-index-${kindClass}`}><header className="page-hero"><h1>{title}</h1><p>{intro}</p></header><div className="showcase-grid">{names.map((name, index) => { const cover = coverFor(name); const count = portfolioAssets.filter((item) => item.collection === name).length; const displayName = name === "Digital — FUFU" ? "UC San Diego Graduation Portraits" : name === "Digital — Noelle" ? "CSUF Graduation Portraits" : name === "Digital — Sam" ? "UCLA Graduation Portraits" : name === "Digital — Self-Portrait" ? "Petals & Identity" : name === "Film — B&W Photobooth" ? "Behind the Curtain" : name === "Film — Color" ? "Same Place, Different Moments" : name === "Kiosk Design" ? "MILK+T: Boba Kiosk Design" : name.startsWith("Vinyl Front:Back Cover") ? "Generative Vinyl Design" : name.replace(/ — /g, " / "); return <Link className={`showcase-card${name === "Kiosk Design" ? " kiosk-showcase-card" : ""}`} to={`/project/${encodeURIComponent(name)}`} onNavigate={onNavigate} key={name}><div className="showcase-image"><img src={cover.src} alt={`${displayName} collection cover`} loading={index < 3 ? "eager" : "lazy"} /><span className="showcase-index">{String(index + 1).padStart(2, "0")}</span><span className="showcase-open">Open collection ↗︎</span></div><div className="showcase-copy"><p>{cover.kind} · {count} {count === 1 ? "piece" : "pieces"}</p><h2>{displayName}</h2><span aria-hidden="true">↗︎</span></div></Link>; })}</div></main>;
 }
 
 const projectStories: Record<string, { title: string; category: string; description: string; approach?: string }> = {
+  "summer-book-jackets": {
+    title: summerBookTitle,
+    category: "Print Design / Book Covers & Dust Jackets",
+    description: "A three-volume cover and dust jacket redesign for Jenny Han’s The Summer I Turned Pretty trilogy. Handwritten lettering and seaside motifs tie the books together, while mint, pink, and lavender give each title its own identity. The printed set carries the design across the fronts, backs, spines, and inside flaps.",
+  },
+  rolla: {
+    title: rollaTitle,
+    category: "Packaging Design",
+    description: "Rolla is a packaging system for film photography products. Bold typography and a shared graphic language bring the line together, while distinct colors and box formats help distinguish film stocks from equipment and accessories.",
+  },
   "Digital — FUFU": { title: "UC San Diego Graduation Portraits", category: "2026 | Portrait Photography · Graduation", description: "A graduation portrait session at UC San Diego celebrating an important milestone. Through natural lighting, thoughtful composition, and a mix of candid and posed portraits, I focused on capturing the graduate’s personality and the excitement of this special moment.", approach: "I used the campus architecture, concrete textures, and natural light to create a clean, timeless look. By exploring different angles and compositions, I aimed to balance the graduate with her surroundings while keeping the photographs natural and personal." },
   "Digital — Noelle": { title: "CSUF Graduation Portraits", category: "2025 | Portrait Photography · Graduation", description: "A graduation photography session at California State University, Fullerton, celebrating the Class of 2025. I focused on capturing the graduate’s personality, happiness, and memorable moments through a combination of individual portraits and photographs with family.", approach: "I used natural sunlight and the campus surroundings to create warm, bright portraits. By experimenting with different angles, poses, and compositions, I aimed to capture both the excitement of graduation and the meaningful moments shared with loved ones." },
   "Digital — Sam": { title: "UCLA Graduation Portraits", category: "2026 | Portrait Photography · Graduation", description: "A graduation portrait session at the University of California, Los Angeles, celebrating the Class of 2026. I focused on capturing the graduate’s personality and this special milestone through a mix of natural, relaxed poses and thoughtfully composed portraits.", approach: "I used UCLA’s historic architecture, surrounding greenery, and natural sunlight to create a warm, timeless atmosphere. By experimenting with different angles, lighting, and framing, I aimed to highlight the graduate while incorporating the campus’s architectural details into each photograph." },
@@ -399,7 +541,7 @@ function Y2KFlipbook() {
 function Y2KMockupGallery({ mockups }: { mockups: { src: string; alt: string }[] }) {
   const [active, setActive] = useState(0);
   const move = (direction: number) => setActive((current) => (current + direction + mockups.length) % mockups.length);
-  return <section className="y2k-mockup-showcase"><header><p className="eyebrow">Magazine in context</p><p>Select a spread to explore the publication.</p></header><div className="y2k-showcase-stage"><button type="button" className="y2k-showcase-arrow y2k-showcase-prev" onClick={() => move(-1)} aria-label="Show previous magazine mockup">←</button><figure><img src={mockups[active].src} alt={mockups[active].alt} /><figcaption><span>{String(active + 1).padStart(2, "0")} / {String(mockups.length).padStart(2, "0")}</span><span>{mockups[active].alt}</span></figcaption></figure><button type="button" className="y2k-showcase-arrow y2k-showcase-next" onClick={() => move(1)} aria-label="Show next magazine mockup">→</button></div><div className="y2k-showcase-thumbnails" aria-label="Choose a magazine mockup">{mockups.map((mockup, index) => <button type="button" className={index === active ? "is-active" : ""} onClick={() => setActive(index)} aria-label={`Show mockup ${index + 1}`} aria-pressed={index === active} key={mockup.src}><img src={mockup.src} alt="" loading="lazy" /><span>{String(index + 1).padStart(2, "0")}</span></button>)}</div></section>;
+  return <section className="y2k-mockup-showcase"><header><p className="eyebrow">Magazine in context</p><p>Select a spread to explore the publication.</p></header><div className="y2k-showcase-stage"><button type="button" className="y2k-showcase-arrow y2k-showcase-prev" onClick={() => move(-1)} aria-label="Show previous magazine mockup">←︎</button><figure><img src={mockups[active].src} alt={mockups[active].alt} /><figcaption><span>{String(active + 1).padStart(2, "0")} / {String(mockups.length).padStart(2, "0")}</span><span>{mockups[active].alt}</span></figcaption></figure><button type="button" className="y2k-showcase-arrow y2k-showcase-next" onClick={() => move(1)} aria-label="Show next magazine mockup">→︎</button></div><div className="y2k-showcase-thumbnails" aria-label="Choose a magazine mockup">{mockups.map((mockup, index) => <button type="button" className={index === active ? "is-active" : ""} onClick={() => setActive(index)} aria-label={`Show mockup ${index + 1}`} aria-pressed={index === active} key={mockup.src}><img src={mockup.src} alt="" loading="lazy" /><span>{String(index + 1).padStart(2, "0")}</span></button>)}</div></section>;
 }
 
 function BusinessProfileMockup({ silhouettes }: { silhouettes: PortfolioAsset[] }) {
@@ -409,7 +551,7 @@ function BusinessProfileMockup({ silhouettes }: { silhouettes: PortfolioAsset[] 
     { name: "Jordan Chen", type: "Gender-inclusive", concentration: "Business Analytics", aspiration: "Strategy Consultant", year: "Class of 2027" },
     { name: "Maya Patel", type: "Women", concentration: "Corporate Accounting", aspiration: "CPA", year: "Class of 2026" },
   ];
-  return <div className="business-profile-demo"><div className="business-profile-toolbar"><div><span className="profile-status-dot" />Live directory preview</div><p>Select a profile</p></div><div className="business-profile-grid">{silhouettes.map((item, index) => { const profile = profiles[index] ?? profiles[0]; const isActive = activeProfile === index; return <button className={`business-profile-card${isActive ? " is-active" : ""}`} type="button" key={item.id} onClick={() => setActiveProfile(index)} aria-pressed={isActive}><span className="profile-image-wrap"><img src={item.src} alt={`${profile.type} profile placeholder`} loading="lazy" /><span className="profile-availability" aria-label="Available" /></span><span className="profile-card-copy"><span className="profile-year">{profile.year}</span><strong>{profile.name}</strong><span>{profile.concentration}</span></span><span className="profile-open-label">{isActive ? "Selected" : "Select profile"} <span aria-hidden="true">↗</span></span></button>; })}</div></div>;
+  return <div className="business-profile-demo"><div className="business-profile-toolbar"><div><span className="profile-status-dot" />Live directory preview</div><p>Select a profile</p></div><div className="business-profile-grid">{silhouettes.map((item, index) => { const profile = profiles[index] ?? profiles[0]; const isActive = activeProfile === index; return <button className={`business-profile-card${isActive ? " is-active" : ""}`} type="button" key={item.id} onClick={() => setActiveProfile(index)} aria-pressed={isActive}><span className="profile-image-wrap"><img src={item.src} alt={`${profile.type} profile placeholder`} loading="lazy" /><span className="profile-availability" aria-label="Available" /></span><span className="profile-card-copy"><span className="profile-year">{profile.year}</span><strong>{profile.name}</strong><span>{profile.concentration}</span></span><span className="profile-open-label">{isActive ? "Selected" : "Select profile"} <span aria-hidden="true">↗︎</span></span></button>; })}</div></div>;
 }
 
 function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: string) => void }) {
@@ -427,7 +569,7 @@ function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: s
     ];
     return <main id="main" className="y2k-case-study">
       <header className="y2k-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <h1><em>IDLE:</em> Y2K Magazine</h1>
         <div className="y2k-project-meta"><div><span>Category</span><strong>Editorial Design / Typography</strong></div><div><span>Year</span><strong>2026</strong></div></div>
       </header>
@@ -450,7 +592,7 @@ function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: s
   if (folder === "Film — Color") {
     const colorPhotos = portfolioAssets.filter((item) => folderCollections.includes(item.collection));
     const colorStory = projectStories[folder];
-    return <main id="main" className="color-folder-page photography-story-page"><header className="color-folder-hero"><Link to="/photography" onNavigate={onNavigate}>← All photography</Link><p className="eyebrow">{colorStory.category}</p><h1>{colorStory.title}</h1></header><PhotographyStory story={colorStory} /><PhotographyGallery items={colorPhotos} variant="color-film-gallery" /></main>;
+    return <main id="main" className="color-folder-page photography-story-page"><header className="color-folder-hero"><Link to="/photography" onNavigate={onNavigate}>←︎ All photography</Link><p className="eyebrow">{colorStory.category}</p><h1>{colorStory.title}</h1></header><PhotographyGallery items={colorPhotos} variant="color-film-gallery" /><PhotographyStory story={colorStory} /></main>;
   }
   if (folder === "Climate Change Poster 2026") {
     const finalPosters = portfolioAssets.filter((item) => item.collection === "Climate Change Poster 2026 — Final Verson");
@@ -462,7 +604,7 @@ function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: s
     ];
     return <main id="main" className="climate-case-study">
       <header className="climate-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <h1>This Isn’t: <em>Climate Crisis Posters</em></h1>
         <div className="climate-project-meta"><div><span>Category</span><strong>Poster Design / Visual Communication</strong></div><div><span>Year</span><strong>2026</strong></div></div>
       </header>
@@ -493,7 +635,7 @@ function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: s
     const silhouettes = portfolioAssets.filter((item) => item.collection === "CSUF Business Web Icons and Silhouettes");
     return <main id="main" className="business-case-study">
       <header className="business-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <h1>Icons &amp; Silhouettes</h1>
         <div className="business-project-meta"><div><span>Category</span><strong>Icon Design / Digital Illustration / Web Design</strong></div><div><span>Year</span><strong>2026</strong></div></div>
       </header>
@@ -519,7 +661,7 @@ function FolderPage({ folder, onNavigate }: { folder: string; onNavigate: (to: s
       </section>
     </main>;
   }
-  return <main id="main" className={`folder-page${folder === "CSUF Business Web Icons and Silhouettes" ? " folder-page-business-assets" : ""}`}><header className="folder-hero"><Link to="/design" onNavigate={onNavigate}>← All graphic design</Link><p className="eyebrow">Graphic Design / Folder</p><h1>{folder}</h1><p>Open a section below to explore the work inside.</p></header><div className="folder-sections">{folderCollections.map((name, index) => { const items = portfolioAssets.filter((item) => item.collection === name); const isTsaShirtFolder = name === "CSUF Taiwanese Student Association — T-Shirt"; const isTsaMainFolder = name === "CSUF Taiwanese Student Association"; const cover = isTsaShirtFolder ? items.find((item) => item.title === "TSA25-261 copy") ?? items[0] : items[0]; const label = name === folder ? "Main project" : name.replace(`${folder} — `, ""); return <Link className={`folder-section-card${isTsaShirtFolder ? " folder-section-card-shirt" : ""}${isTsaMainFolder ? " folder-section-card-tsa-main" : ""}`} to={`/project/${encodeURIComponent(name)}`} onNavigate={onNavigate} key={name}><div className="folder-section-image"><img src={cover.src} alt={`${label} preview`} /><span>0{index + 1}</span></div><div><p>{items.length} {items.length === 1 ? "piece" : "pieces"}</p><h2>{label}</h2><span>View section ↗</span></div></Link>; })}</div></main>;
+  return <main id="main" className={`folder-page${folder === "CSUF Business Web Icons and Silhouettes" ? " folder-page-business-assets" : ""}`}><header className="folder-hero"><Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link><p className="eyebrow">Graphic Design / Folder</p><h1>{folder}</h1><p>Open a section below to explore the work inside.</p></header><div className="folder-sections">{folderCollections.map((name, index) => { const items = portfolioAssets.filter((item) => item.collection === name); const isTsaShirtFolder = name === "CSUF Taiwanese Student Association — T-Shirt"; const isTsaMainFolder = name === "CSUF Taiwanese Student Association"; const cover = isTsaShirtFolder ? items.find((item) => item.title === "TSA25-261 copy") ?? items[0] : items[0]; const label = name === folder ? "Main project" : name.replace(`${folder} — `, ""); return <Link className={`folder-section-card${isTsaShirtFolder ? " folder-section-card-shirt" : ""}${isTsaMainFolder ? " folder-section-card-tsa-main" : ""}`} to={`/project/${encodeURIComponent(name)}`} onNavigate={onNavigate} key={name}><div className="folder-section-image"><img src={cover.src} alt={`${label} preview`} /><span>0{index + 1}</span></div><div><p>{items.length} {items.length === 1 ? "piece" : "pieces"}</p><h2>{label}</h2><span>View section ↗︎</span></div></Link>; })}</div></main>;
 }
 
 function PhotographyGallery({ items, variant = "" }: { items: PortfolioAsset[]; variant?: string }) {
@@ -538,7 +680,7 @@ function PhotographyGallery({ items, variant = "" }: { items: PortfolioAsset[]; 
     window.addEventListener("keydown", keys);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", keys); };
   }, [active, items.length]);
-  return <><div className={`ok-gallery${variant ? ` ${variant}` : ""}`}>{items.map((item, index) => <button className="ok-gallery-item" type="button" onClick={() => setActive(index)} style={{ animationDelay: `${Math.min(index, 10) * 70}ms` }} key={item.id}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} onLoad={(event) => { const ratio = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight; event.currentTarget.parentElement?.style.setProperty("--photo-ratio", ratio.toFixed(3)); }} /></button>)}</div>{active !== null && <div className="ok-lightbox" role="dialog" aria-modal="true" aria-label="Photography lightbox" onClick={close}><button className="ok-close" type="button" onClick={close} aria-label="Close lightbox">×</button><button className="ok-prev" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous photograph">←</button><figure onClick={(event) => event.stopPropagation()}><img src={items[active].src} alt={cleanTitle(items[active].title)} /><figcaption>{active + 1} / {items.length}</figcaption></figure><button className="ok-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next photograph">→</button></div>}</>;
+  return <><div className={`ok-gallery${variant ? ` ${variant}` : ""}`}>{items.map((item, index) => <button className="ok-gallery-item" type="button" onClick={() => setActive(index)} style={{ animationDelay: `${Math.min(index, 10) * 70}ms` }} key={item.id}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} onLoad={(event) => { const ratio = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight; event.currentTarget.parentElement?.style.setProperty("--photo-ratio", ratio.toFixed(3)); }} /></button>)}</div>{active !== null && <div className="ok-lightbox" role="dialog" aria-modal="true" aria-label="Photography lightbox" onClick={close}><button className="ok-close" type="button" onClick={close} aria-label="Close lightbox">×</button><button className="ok-prev" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous photograph">←︎</button><figure onClick={(event) => event.stopPropagation()}><img src={items[active].src} alt={cleanTitle(items[active].title)} /><figcaption>{active + 1} / {items.length}</figcaption></figure><button className="ok-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next photograph">→︎</button></div>}</>;
 }
 
 function FilmNegativeGallery({ items }: { items: PortfolioAsset[] }) {
@@ -557,12 +699,12 @@ function FilmNegativeGallery({ items }: { items: PortfolioAsset[] }) {
     window.addEventListener("keydown", keys);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", keys); };
   }, [active, items.length]);
-  return <section className="negative-gallery" aria-label="Black and white photobooth film strip"><div className="negative-guide"><span>Scroll the film</span><span aria-hidden="true">← drag →</span></div><div className="negative-scroller" ref={strip} onWheel={(event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && strip.current) strip.current.scrollLeft += event.deltaY; }}><div className="negative-track">{items.map((item, index) => <button type="button" className="negative-frame" onClick={() => setActive(index)} key={item.id}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} /></button>)}</div></div>{active !== null && <div className="ok-lightbox" role="dialog" aria-modal="true" aria-label="Photobooth lightbox" onClick={() => setActive(null)}><button className="ok-close" type="button" onClick={() => setActive(null)} aria-label="Close lightbox">×</button><button className="ok-prev" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous photograph">←</button><figure onClick={(event) => event.stopPropagation()}><img src={items[active].src} alt={cleanTitle(items[active].title)} /><figcaption>{active + 1} / {items.length}</figcaption></figure><button className="ok-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next photograph">→</button></div>}</section>;
+  return <section className="negative-gallery" aria-label="Black and white photobooth film strip"><div className="negative-guide"><span>Scroll the film</span><span aria-hidden="true">←︎ drag →︎</span></div><div className="negative-scroller" ref={strip} onWheel={(event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && strip.current) strip.current.scrollLeft += event.deltaY; }}><div className="negative-track">{items.map((item, index) => <button type="button" className="negative-frame" onClick={() => setActive(index)} key={item.id}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} /></button>)}</div></div>{active !== null && <div className="ok-lightbox" role="dialog" aria-modal="true" aria-label="Photobooth lightbox" onClick={() => setActive(null)}><button className="ok-close" type="button" onClick={() => setActive(null)} aria-label="Close lightbox">×</button><button className="ok-prev" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous photograph">←︎</button><figure onClick={(event) => event.stopPropagation()}><img src={items[active].src} alt={cleanTitle(items[active].title)} /><figcaption>{active + 1} / {items.length}</figcaption></figure><button className="ok-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next photograph">→︎</button></div>}</section>;
 }
 
 function VinylRecordShowcase({ items }: { items: PortfolioAsset[] }) {
   const [revealed, setRevealed] = useState(false);
-  return <section className="vinyl-showcase"><button className={`vinyl-component${revealed ? " vinyl-revealed" : ""}`} type="button" onClick={() => setRevealed((value) => !value)} aria-pressed={revealed} aria-label={revealed ? "Slide record back into its cover" : "Reveal the vinyl record"}><div className="vinyl-disc" aria-hidden="true"><div className="vinyl-grooves" /><div className="vinyl-label"><img src="/portfolio/tech/vinyl-record-label-cropped.png" alt="" /></div></div><div className="vinyl-sleeve"><img src="/portfolio/tech/vinyl-cover-full-bleed.jpg" alt="Vinyl cover artwork" /><span className="vinyl-light" /></div><span className="vinyl-hint">{revealed ? "Close" : "Reveal"} ↗</span></button></section>;
+  return <section className="vinyl-showcase"><button className={`vinyl-component${revealed ? " vinyl-revealed" : ""}`} type="button" onClick={() => setRevealed((value) => !value)} aria-pressed={revealed} aria-label={revealed ? "Slide record back into its cover" : "Reveal the vinyl record"}><div className="vinyl-disc" aria-hidden="true"><div className="vinyl-grooves" /><div className="vinyl-label"><img src="/portfolio/tech/vinyl-record-label-cropped.png" alt="" /></div></div><div className="vinyl-sleeve"><img src="/portfolio/tech/vinyl-cover-full-bleed.jpg" alt="Vinyl cover artwork" /><span className="vinyl-light" /></div><span className="vinyl-hint">{revealed ? "Close" : "Reveal"} ↗︎</span></button></section>;
 }
 
 function TsaPhotoBooth() {
@@ -643,7 +785,7 @@ function StickerMockupSlider({ items }: { items: PortfolioAsset[] }) {
     <div className="sticker-slider-viewport" onPointerDown={(event) => { swipeStart.current = event.clientX; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={(event) => { if (swipeStart.current !== null) { const distance = event.clientX - swipeStart.current; if (Math.abs(distance) > 45) go(active + (distance < 0 ? 1 : -1)); } swipeStart.current = null; }} onPointerCancel={() => { swipeStart.current = null; }}>
       <div className="sticker-slider-track" style={{ transform: `translateX(calc(11% - ${active * 78}%))` }}>{items.map((item,index)=><figure className={index===active?"is-active":""} aria-hidden={index!==active} key={item.id}><img src={item.src} alt={cleanTitle(item.title)} draggable="false" loading={index<2?"eager":"lazy"}/></figure>)}</div>
     </div>
-    <div className="sticker-slider-controls"><div><button type="button" onClick={()=>go(active-1)} aria-label="Previous mockup">←</button><button type="button" onClick={()=>go(active+1)} aria-label="Next mockup">→</button></div><p aria-live="polite">{String(active+1).padStart(2,"0")} / {String(count).padStart(2,"0")}</p><div className="sticker-slider-dots" aria-label="Choose a mockup">{items.map((item,index)=><button type="button" className={index===active?"is-active":""} onClick={()=>go(index)} aria-label={`Show mockup ${index+1}`} aria-current={index===active?"true":undefined} key={item.id}/>)}</div></div>
+    <div className="sticker-slider-controls"><div><button type="button" onClick={()=>go(active-1)} aria-label="Previous mockup">←︎</button><button type="button" onClick={()=>go(active+1)} aria-label="Next mockup">→︎</button></div><p aria-live="polite">{String(active+1).padStart(2,"0")} / {String(count).padStart(2,"0")}</p><div className="sticker-slider-dots" aria-label="Choose a mockup">{items.map((item,index)=><button type="button" className={index===active?"is-active":""} onClick={()=>go(index)} aria-label={`Show mockup ${index+1}`} aria-current={index===active?"true":undefined} key={item.id}/>)}</div></div>
   </div>;
 }
 
@@ -700,19 +842,85 @@ function DispenserPrototypeGallery({ items }: { items: PortfolioAsset[] }) {
     </div>
     {active !== null && <div className="dispenser-lightbox" role="dialog" aria-modal="true" aria-label="Prototype image viewer" onClick={() => setActive(null)}>
       <button className="dispenser-lightbox-close" type="button" onClick={() => setActive(null)} aria-label="Close image viewer">×</button>
-      <button className="dispenser-lightbox-previous" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous prototype image">←</button>
+      <button className="dispenser-lightbox-previous" type="button" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous prototype image">←︎</button>
       <figure onClick={(event) => event.stopPropagation()}>
         <img src={items[active].src} alt={cleanTitle(items[active].title)} />
         <figcaption>{String(active + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</figcaption>
       </figure>
-      <button className="dispenser-lightbox-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next prototype image">→</button>
+      <button className="dispenser-lightbox-next" type="button" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next prototype image">→︎</button>
     </div>}
   </>;
+}
+
+function KioskFeatureGallery({ items }: { items: PortfolioAsset[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  useEffect(() => {
+    if (active === null) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setActive(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [active]);
+  return <>
+    <div className="kiosk-feature-grid">{items.map((item, index) => <button className="kiosk-feature-card" type="button" onClick={() => setActive(index)} aria-label={`Enlarge ${cleanTitle(item.title)}`} key={item.id}><figure><img src={item.src} alt={cleanTitle(item.title)} loading={index === 0 ? "eager" : "lazy"}/><span>Click to enlarge ↗︎</span></figure></button>)}</div>
+    {active !== null && <div className="kiosk-lightbox" role="dialog" aria-modal="true" aria-label={`Enlarged ${cleanTitle(items[active].title)}`} onClick={() => setActive(null)}><button className="kiosk-lightbox-close" type="button" onClick={() => setActive(null)} aria-label="Close enlarged image">×</button><img src={items[active].src} alt={cleanTitle(items[active].title)} onClick={(event) => event.stopPropagation()}/></div>}
+  </>;
+}
+
+function PrintProject({ collection, items, onNavigate }: { collection: "rolla" | "summer-book-jackets"; items: PortfolioAsset[]; onNavigate: (to: string) => void }) {
+  const isRolla = collection === "rolla";
+  const story = projectStories[collection];
+  const [cover] = items;
+  return <main id="main" className={`print-case print-case-${collection}`}>
+    <header className="climate-case-hero print-case-header">
+      <Link to="/work" onNavigate={onNavigate}>←︎ Back to Work</Link>
+      <h1>{isRolla ? <>Rolla: <em>Film Photography Packaging</em></> : <>The Summer I Turned Pretty: <em>Trilogy Cover Design</em></>}</h1>
+      <div className="climate-project-meta">
+        <div><span>Category</span><strong>{story.category}</strong></div>
+        <div><span>Year</span><strong>2026</strong></div>
+      </div>
+    </header>
+    <section className="print-case-feature">
+      <h2>{isRolla ? "The Rolla lineup" : "The trilogy in print"}</h2>
+      <img src={cover.src} alt={cover.title} />
+      {isRolla && <div className="rolla-brand-mark">
+        <img src="/portfolio/design/rolla/logo.png" alt="Rolla filmstrip R logo" />
+      </div>}
+      <p>{story.description}</p>
+    </section>
+    <section className="print-case-details">
+      <h2>{isRolla ? "Packaging details" : "Covers, jackets & spines"}</h2>
+      <PhotographyGallery items={items} variant="print-case-gallery" />
+    </section>
+    {isRolla ? <section className="print-case-details">
+      <h2>Flat packaging artwork</h2>
+      <PhotographyGallery variant="print-case-gallery print-case-flat-gallery" items={[{
+        id: "rolla-flat-packaging",
+        kind: "Design",
+        collection,
+        title: "Rolla dielines for ISO 200 film, ISO 400 film, and the lens filter set",
+        src: "/portfolio/design/rolla/flat-packaging.png",
+        original: "Film Packaging Design-13.png",
+      }]} />
+    </section> : <section className="print-case-details">
+      <h2>Flat cover artwork</h2>
+      <PhotographyGallery variant="print-case-gallery print-case-flat-gallery" items={["10", "09"].map((number, index) => ({
+        id: `summer-book-flat-${number}`,
+        kind: "Design",
+        collection,
+        title: `Flat cover artwork ${index + 1}`,
+        src: `/portfolio/design/book-jackets/flat-${number}.png`,
+        original: `Design/Book Cover Design/Book Cover Project 3-${number}.png`,
+      }))} />
+    </section>}
+  </main>;
 }
 
 function ProjectDetail({ collection, onNavigate }: { collection: string; onNavigate: (to: string) => void }) {
   const items = portfolioAssets.filter((item) => item.collection === collection);
   if (!items.length) return <NotFound onNavigate={onNavigate} />;
+  if (collection === "rolla" || collection === "summer-book-jackets") {
+    return <PrintProject collection={collection} items={items} onNavigate={onNavigate} />;
+  }
   const kind = items[0].kind;
   const back = kind === "Photography" ? "/photography" : kind === "Design" ? "/design" : "/tech";
   const photographyGallery = collection === "Film — B&W Photobooth" ? <FilmNegativeGallery items={items} /> : <PhotographyGallery items={items} />;
@@ -743,7 +951,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   if (isDispenser) {
     const dispenserGalleryItems = items.filter((item) => item.id !== "tech-drink-shot-dispenser-angle-top");
     return <main id="main" className="dispenser-case-study">
-      <header className="dispenser-case-hero"><Link to="/tech" onNavigate={onNavigate}>← All tech / UI UX</Link><h1>Drink (Shot) Dispenser</h1><div className="dispenser-project-meta"><div><span>Category</span><strong>Interactive Design / Physical Computing</strong></div><div><span>Software</span><strong>Arduino</strong></div><div><span>Year</span><strong>2026</strong></div></div></header>
+      <header className="dispenser-case-hero"><Link to="/tech" onNavigate={onNavigate}>←︎ All tech / UI UX</Link><h1>Drink (Shot) Dispenser</h1><div className="dispenser-project-meta"><div><span>Category</span><strong>Interactive Design / Physical Computing</strong></div><div><span>Software</span><strong>Arduino</strong></div><div><span>Year</span><strong>2026</strong></div></div></header>
       <section className="dispenser-story-section"><p className="dispenser-section-number">01</p><div><p className="eyebrow">Project Overview</p><p>An interactive drink dispenser built using Arduino that allows users to choose their preferred shot size and dispense liquid with the press of a button. The project combines electronics, programming, and hands-on construction to create a functional, user-friendly experience.</p></div></section>
       <section className="dispenser-story-section"><p className="dispenser-section-number">02</p><div><p className="eyebrow">Design &amp; Development</p><p>I designed and built the dispenser using an Arduino Uno, a potentiometer knob, a push button, an RGB LED, and a peristaltic pump. The electronic components are housed inside a custom cardboard enclosure with a bright orange and yellow design.</p><p>I kept the controls simple and easy to access so users could interact with the dispenser without needing instructions.</p></div></section>
       <section className="dispenser-gallery-section"><header><p className="eyebrow">Prototype views</p><h2>The physical build from every angle.</h2></header><DispenserPrototypeGallery items={dispenserGalleryItems} /></section>
@@ -758,18 +966,18 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
     const chineseMenu = items.find((item) => item.id === "kiosk-menu-chinese");
     const featureScreens = ["kiosk-customization", "kiosk-cart", "kiosk-checkout"].map((id) => items.find((item) => item.id === id)).filter((item): item is PortfolioAsset => Boolean(item));
     return <main id="main" className="kiosk-case-study">
-      <header className="kiosk-case-hero"><Link to="/tech" onNavigate={onNavigate}>← All UI/UX design</Link><div className="kiosk-hero-layout"><div><h1><span>MILK+T:</span> Boba Kiosk Design</h1><div className="kiosk-project-meta"><div><span>Category</span><strong>UI/UX Design / Interface Design / Visual Identity</strong></div><div><span>Software</span><strong>Figma</strong></div><div><span>Year</span><strong>2025</strong></div><div><span>Project Type</span><strong>Conceptual Design</strong></div></div></div>{logo&&<figure><img src={logo.src} alt="MILK+T bubble tea shop logo"/></figure>}</div></header>
+      <header className="kiosk-case-hero"><Link to="/tech" onNavigate={onNavigate}>←︎ All UI/UX design</Link><div className="kiosk-hero-layout"><div><h1><span>MILK+T:</span> Boba Kiosk Design</h1><div className="kiosk-project-meta"><div><span>Category</span><strong>UI/UX Design / Interface Design / Visual Identity</strong></div><div><span>Software</span><strong>Figma</strong></div><div><span>Year</span><strong>2025</strong></div><div><span>Project Type</span><strong>Conceptual Design</strong></div></div></div>{logo&&<figure><img src={logo.src} alt="MILK+T bubble tea shop logo"/></figure>}</div></header>
       <section className="kiosk-story-section"><p className="kiosk-section-number">01</p><div><p className="eyebrow">Overview</p><p><em>MILK+T</em> is a self-service ordering kiosk concept designed for a fictional bubble tea shop. The goal was to create a clean, welcoming, and easy-to-use interface that allows customers to browse drinks, customize their orders, and complete the ordering process with ease.</p></div></section>
       <section className="kiosk-menu-section"><header><p className="eyebrow">Bilingual interface</p><h2>One welcoming menu, two languages.</h2></header><div>{englishMenu&&<figure><img src={englishMenu.src} alt="MILK+T kiosk drink menu in English"/></figure>}{chineseMenu&&<figure><img src={chineseMenu.src} alt="MILK+T kiosk drink menu in Traditional Chinese"/></figure>}</div></section>
       <section className="kiosk-story-section"><p className="kiosk-section-number">02</p><div><p className="eyebrow">Concept &amp; Design Approach</p><p>I created a modern, minimal design using soft beige and muted brown tones to reflect the warm and inviting atmosphere of a boba shop. The interface features organized drink categories, product images, clear pricing, and simple navigation to help customers find their favorite drinks.</p><p>I also designed the MILK+T logo using a bubble tea cup illustration to give the fictional brand a recognizable identity. One of the key features is the ability to switch between English and Traditional Chinese, making the ordering experience more accessible to customers who prefer different languages.</p></div></section>
-      <section className="kiosk-feature-section"><header><p className="eyebrow">Ordering flow</p><h2>Customize, review, and check out with ease.</h2></header><div>{featureScreens.map((item,index)=><figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} loading={index===0?"eager":"lazy"}/></figure>)}</div><a href="https://www.figma.com/proto/UJSaAiWDkTUd4WQKT9gLi6/Boba-Kiosk?node-id=0-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1" target="_blank" rel="noreferrer"><small>Interactive prototype</small><strong>Try the kiosk</strong><span>↗</span></a></section>
+      <section className="kiosk-feature-section"><header><p className="eyebrow">Ordering flow</p><h2>Customize, review, and check out with ease.</h2></header><KioskFeatureGallery items={featureScreens}/><a href="https://www.figma.com/proto/UJSaAiWDkTUd4WQKT9gLi6/Boba-Kiosk?node-id=0-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1" target="_blank" rel="noreferrer"><small>Interactive prototype</small><strong>Try the kiosk</strong><span>↗︎</span></a></section>
       <section className="kiosk-story-section kiosk-final-story"><p className="kiosk-section-number">03</p><div><p className="eyebrow">User Experience &amp; Features</p><p>The kiosk allows customers to customize their drinks by selecting sweetness levels, ice levels, toppings, and quantities before adding items to their cart. A product detail window keeps these options organized, while the shopping cart displays selected drinks, customization details, and prices for easy review.</p><p>This project highlights my approach to creating user-friendly interfaces that balance visual design, accessibility, and practical ordering features.</p></div></section>
     </main>;
   }
   if (isVinyl) {
-    const designSource = (item: PortfolioAsset) => item.id.includes("design-01") ? "/portfolio/tech/vinyl-cover-full-bleed.jpg" : item.id.includes("design-02") ? "/portfolio/tech/vinyl-design-02-cropped.jpg" : "/portfolio/tech/vinyl-design-03-cropped.jpg";
+    const designSource = (item: PortfolioAsset) => item.id.includes("design-01") ? "/portfolio/tech/vinyl-cover-full-bleed.jpg" : item.src;
     return <main id="main" className="vinyl-case-study">
-      <header className="vinyl-case-hero"><Link to="/tech" onNavigate={onNavigate}>← All creative technology</Link><h1>Generative Vinyl Design</h1><div className="vinyl-project-meta"><div><span>Category</span><strong>Generative Art / Packaging Design / Creative Coding</strong></div><div><span>Software</span><strong>Processing</strong></div><div><span>Year</span><strong>2026</strong></div></div></header>
+      <header className="vinyl-case-hero"><Link to="/tech" onNavigate={onNavigate}>←︎ All creative technology</Link><h1>Generative Vinyl Design</h1><div className="vinyl-project-meta"><div><span>Category</span><strong>Generative Art / Packaging Design / Creative Coding</strong></div><div><span>Software</span><strong>Processing</strong></div><div><span>Year</span><strong>2026</strong></div></div></header>
       <VinylRecordShowcase items={items}/>
       <section className="vinyl-story-section"><p className="vinyl-section-number">01</p><div><p className="eyebrow">Overview</p><p><em>Generative Vinyl Design</em> explores the connection between creative coding and graphic design through a custom vinyl record package inspired by the song “BOMB” by ILLIT. The goal was to use code-generated visuals to create a cohesive design across the front cover, back cover, and record labels while experimenting with patterns, movement, and composition.</p></div></section>
       <section className="vinyl-code-section"><header><p className="eyebrow">Behind the code</p><h2>From Processing parameters to a generative star.</h2></header><figure><img src="/portfolio/tech/vinyl-processing-code.png" alt="Processing code beside the generated radiating star artwork"/></figure></section>
@@ -782,7 +990,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   if (isTsaMain) {
     return <main id="main" className="tsa-case-study">
       <header className="tsa-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <h1>Photobooth &amp; Stamp Cards</h1>
         <div className="tsa-project-meta"><div><span>Category</span><strong>Event Design / Print Design / Illustration</strong></div><div><span>Year</span><strong>2026</strong></div></div>
       </header>
@@ -808,7 +1016,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   if (isTsaShirt) {
     return <main id="main" className="shirt-case-study">
       <header className="shirt-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <div className="shirt-hero-grid"><div><h1>Cultural T-Shirt Design</h1><div className="shirt-project-meta"><div><span>Category</span><strong>Apparel Design / Graphic Design / Illustration</strong></div><div><span>Year</span><strong>2025</strong></div></div></div>{tsaDesigns[0] && <figure><img src={tsaDesigns[0].src} alt="Colorful Taiwanese postage-stamp T-shirt illustration" /></figure>}</div>
       </header>
       <section className="shirt-story-section"><p className="shirt-section-number">01</p><div><p className="eyebrow">Overview</p><p>This T-shirt was designed for the California State University, Fullerton Taiwanese Student Association (TSA) for the 2025–2026 academic year. The goal was to create a wearable design that represents Taiwanese culture while giving the organization a fun, recognizable identity that members could proudly wear.</p></div></section>
@@ -820,7 +1028,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   }
   if (isLettering) {
     return <main id="main" className="shego-case-study">
-      <header className="shego-case-hero"><Link to="/design" onNavigate={onNavigate}>← All graphic design</Link><h1><span>Shego:</span> Villain Lettering</h1><div className="shego-project-meta"><div><span>Category</span><strong>Custom Lettering / Typography</strong></div><div><span>Year</span><strong>2025</strong></div></div></header>
+      <header className="shego-case-hero"><Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link><h1><span>Shego:</span> Villain Lettering</h1><div className="shego-project-meta"><div><span>Category</span><strong>Custom Lettering / Typography</strong></div><div><span>Year</span><strong>2025</strong></div></div></header>
       <section className="shego-story-section"><p className="shego-section-number">01</p><div><p className="eyebrow">Overview</p><p>This custom lettering project was inspired by Shego, the villain from Disney’s animated series <em>Kim Possible</em>. The goal was to create an original lettering design that captures her bold personality, recognizable appearance, and signature green-and-black color scheme through expressive typography.</p></div></section>
       <section className="shego-final-section"><header><p className="eyebrow">Final lettering</p><h2>Character translated into type.</h2></header><figure><img src="/portfolio/design/shego-lettering-transparent-v2.png" alt="Final Shego villain custom lettering on a transparent background"/></figure></section>
       <section className="shego-story-section"><p className="shego-section-number">02</p><div><p className="eyebrow">Concept &amp; Design Approach</p><p>I explored different lettering styles before developing a bold, angular design inspired by Shego’s confident and powerful personality. Sharp edges and tall letterforms create a strong visual impact, while subtle curves reference the shape of her hair.</p><p>A bright green diagonal element cuts across the lettering, drawing inspiration from her costume and glowing green energy. The contrast between black and green helps connect the design to the character while keeping the lettering recognizable.</p></div></section>
@@ -833,7 +1041,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
     const interior = items.find((item) => item.id === "design-042-brochure-inside");
     const mockups = items.filter((item) => item.id.includes("mockup"));
     return <main id="main" className="brochure-case-study">
-      <header className="brochure-case-hero"><Link to="/design" onNavigate={onNavigate}>← All graphic design</Link><h1>Typography 101 Brochure</h1><div className="brochure-project-meta"><div><span>Category</span><strong>Typography / Editorial Design / Print Design</strong></div><div><span>Year</span><strong>2024</strong></div></div></header>
+      <header className="brochure-case-hero"><Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link><h1>Typography 101 Brochure</h1><div className="brochure-project-meta"><div><span>Category</span><strong>Typography / Editorial Design / Print Design</strong></div><div><span>Year</span><strong>2024</strong></div></div></header>
       <section className="brochure-story-section"><p className="brochure-section-number">01</p><div><p className="eyebrow">Overview</p><p>Typography 101 is an educational tri-fold brochure designed to introduce the basic principles of typography. The goal was to make typography easier to understand through clear explanations, visual examples, and an organized layout that helps readers explore different type styles and techniques.</p></div></section>
       <section className="brochure-flat-section"><header><p className="eyebrow">Six-panel system</p><h2>Designed to unfold as a visual lesson.</h2></header><div className="brochure-flat-grid">{exterior&&<figure><div><img src={exterior.src} alt="Typography 101 tri-fold brochure exterior"/></div><figcaption>Exterior / three panels</figcaption></figure>}{interior&&<figure><div><img src={interior.src} alt="Typography 101 tri-fold brochure interior"/></div><figcaption>Interior / three panels</figcaption></figure>}</div></section>
       <section className="brochure-story-section"><p className="brochure-section-number">02</p><div><p className="eyebrow">Concept &amp; Design Approach</p><p>I created a vintage-inspired design using warm cream, dusty pink, and brown tones to give the brochure a classic editorial appearance. Bold serif headings, decorative banners, and structured columns create a consistent visual style while making the information easy to follow.</p><p>The brochure introduces different font categories, kerning, tracking, leading, and the anatomy of type. Each section combines explanations with visual examples to help readers understand how typography works. I also experimented with font sizes, spacing, and visual hierarchy to create a layout that is both informative and visually engaging.</p></div></section>
@@ -846,7 +1054,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   if (isTsaStickers) {
     return <main id="main" className="sticker-case-study">
       <header className="sticker-case-hero">
-        <Link to="/design" onNavigate={onNavigate}>← All graphic design</Link>
+        <Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link>
         <h1>Cultural Stickers Design</h1><div className="sticker-project-meta"><div><span>Category</span><strong>Stickers Design / Digital Illustration / Graphic Design</strong></div><div><span>Year</span><strong>2024</strong></div></div>
       </header>
       <section className="sticker-story-section"><p className="sticker-section-number">01</p><div><p className="eyebrow">Overview</p><p>This sticker collection was designed for the California State University, Fullerton Taiwanese Student Association (TSA). The goal was to create a series of fun, recognizable illustrations that celebrate Taiwanese culture and represent the organization’s identity through designs that members can use on everyday items.</p></div></section>
@@ -860,7 +1068,7 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   const eventGallery = isEventBranding ? [items[0], eventSocial, ...items.slice(1).filter((item) => item !== eventSocial && item.id !== "design-030-event-advertising-social-recovered")].filter((item): item is PortfolioAsset => Boolean(item)) : [];
   if (isEventBranding) {
     return <main id="main" className="lunar-case-study">
-      <header className="lunar-case-hero"><Link to="/design" onNavigate={onNavigate}>← All graphic design</Link><h1>Lunar New Year Event Branding</h1><div className="lunar-project-meta"><div><span>Category</span><strong>Event Branding / Visual Identity / Graphic Design</strong></div><div><span>Year</span><strong>2025</strong></div><div><span>Project Type</span><strong>Conceptual Design</strong></div></div></header>
+      <header className="lunar-case-hero"><Link to="/design" onNavigate={onNavigate}>←︎ All graphic design</Link><h1>Lunar New Year Event Branding</h1><div className="lunar-project-meta"><div><span>Category</span><strong>Event Branding / Visual Identity / Graphic Design</strong></div><div><span>Year</span><strong>2025</strong></div><div><span>Project Type</span><strong>Conceptual Design</strong></div></div></header>
       <section className="lunar-story-section"><p className="lunar-section-number">01</p><div><p className="eyebrow">Overview</p><p>This conceptual branding project reimagines the visual identity for a 2027 Lunar New Year celebration at Disney California Adventure. The goal was to create a festive and recognizable design system that celebrates Lunar New Year traditions while bringing a playful, modern style to the event experience.</p></div></section>
       <section className="lunar-identity-section"><div className="lunar-logo-stage"><img src="/portfolio/design/event-branding/lunar-new-year-logo-transparent.png" alt="2027 Lunar New Year Year of the Goat event logo"/></div><div className="lunar-identity-copy"><p className="eyebrow">Primary identity</p><h2>A playful celebration built from cultural symbols.</h2><p>The logo combines expressive lettering, a goat-horn flourish, floral details, cloud curls, and a playful character silhouette. Red and gold create festive energy, while mint green and cream introduce a fresh contemporary contrast.</p></div><figure className="lunar-brand-board"><img src="/portfolio/design/event-branding/brand-system.jpg" alt="Lunar New Year event logo variations typography colors and supporting graphic elements"/><figcaption>Logo variations, typography, palette, and supporting elements</figcaption></figure></section>
       <section className="lunar-story-section"><p className="lunar-section-number">02</p><div><p className="eyebrow">Concept &amp; Design Approach</p><p>Inspired by traditional Lunar New Year decorations and the Year of the Goat, I developed a visual identity combining expressive typography, bright colors, and cultural illustrations. The custom-style lettering uses bold shapes and playful arrangements to give the event a lively personality.</p><p>A palette of red, gold, mint green, and cream brings together traditional festive colors with a fresh, contemporary feel. Decorative elements such as flowers, cloud patterns, geometric borders, and wave illustrations help create a consistent visual theme.</p></div></section>
@@ -873,24 +1081,24 @@ function ProjectDetail({ collection, onNavigate }: { collection: string; onNavig
   const galleryItems = isTsaMain || isLettering ? [] : isBusinessSilhouettes ? [] : isKiosk ? kioskGallery : isVinyl ? items.filter((item) => !vinylDesigns.includes(item) && !vinylMockups.includes(item)) : isTsaShirt ? [] : isTsaStickers ? [...stickerDesigns, ...stickerMockups] : isEventBranding ? eventGallery : items;
   const vinylDesignSource = (item: PortfolioAsset) => item.id.includes("design-01") ? "/portfolio/tech/vinyl-cover-full-bleed.jpg" : item.id.includes("design-02") ? "/portfolio/tech/vinyl-design-02-cropped.jpg" : "/portfolio/tech/vinyl-design-03-cropped.jpg";
   return <main id="main" className={`project-detail project-detail-${kind.toLowerCase()}${isBrochure ? " project-detail-brochure" : ""}${isTsaStickers ? " project-detail-stickers" : ""}${isEventBranding ? " project-detail-event" : ""}${isLettering ? " project-detail-lettering" : ""}${isBusinessIcons ? " project-detail-business-icons" : ""}${isBusinessSilhouettes ? " project-detail-business-profiles" : ""}${isKiosk ? " project-detail-kiosk" : ""}${isFufuGraduation || isNoelleGraduation || isSamGraduation || isSelfPortraitStory || isBwPhotoboothStory || isColorFilmStory ? " project-detail-fufu" : ""}`}>
-    <header className="detail-hero"><Link to={back} onNavigate={onNavigate}>← Back to {kind}</Link><p className="eyebrow">{story?.category ?? `${kind} / Project archive`}</p><h1>{story?.title ?? collection.replace(/ — /g, " / ")}</h1>{!story?.approach && <p>{story?.description ?? `${items.length} selected ${items.length === 1 ? "piece" : "pieces"} from the original project folder.`}</p>}</header>
-    {kind === "Photography" && story?.approach && <PhotographyStory story={story} />}
+    <header className="detail-hero"><Link to={back} onNavigate={onNavigate}>←︎ Back to {kind}</Link><p className="eyebrow">{story?.category ?? `${kind} / Project archive`}</p><h1>{story?.title ?? collection.replace(/ — /g, " / ")}</h1>{!story?.approach && <p>{story?.description ?? `${items.length} selected ${items.length === 1 ? "piece" : "pieces"} from the original project folder.`}</p>}</header>
     {isLettering && <LetteringInteractiveCaseStudy />}
-    {kind === "Photography" ? photographyGallery : <>{isBusinessSilhouettes && <section className="profile-use-case"><header><p className="eyebrow">Website application</p><h2>Designed for profiles without a photo.</h2><p>The silhouettes give directory profiles a consistent, professional fallback while keeping each person’s presentation welcoming and complete.</p></header><div className="profile-demo-grid">{items.map((item, index) => { const profiles = [{ name: "Student Name", focus: "Accounting & Finance" }, { name: "Faculty Name", focus: "Business Administration" }, { name: "Alumni Name", focus: "Professional Accounting" }]; const profile = profiles[index] ?? profiles[0]; return <article className="profile-demo-card" tabIndex={0} key={item.id}><div className="profile-avatar"><img src={item.src} alt="Profile silhouette placeholder" /></div><div className="profile-demo-copy"><p className="eyebrow">Profile placeholder</p><h3>{profile.name}</h3><p>Concentration: {profile.focus}</p><span>View profile <b>↗</b></span></div></article>; })}</div></section>}{isEventBranding && <section className="event-brand-story"><div className="event-logo-stage"><img src="/portfolio/design/event-branding/lunar-new-year-logo-transparent.png" alt="2027 Lunar New Year, Year of the Goat primary event logo" /></div><div className="event-brand-copy"><p className="eyebrow">Primary identity</p><h2>A joyful mark built from cultural symbols.</h2><p>The stacked logo combines bold, playful lettering with a goat-horn flourish, plum blossom, cloud curl, and Mickey-inspired silhouette. Warm red and golden yellow bring celebratory energy, while mint adds a welcoming contrast.</p><dl><div><dt>Concept</dt><dd>Friendliness, warmth, creativity</dd></div><div><dt>Type system</dt><dd>DoubleBass, Halcom Black, Agency FB</dd></div><div><dt>Supporting motifs</dt><dd>Lattice corners, clouds, waves, florals</dd></div></dl><a href="/portfolio/documents/event-branding-final.pdf" target="_blank" rel="noreferrer">View the complete brand presentation ↗</a></div><figure className="event-brand-board"><img src="/portfolio/design/event-branding/brand-system.jpg" alt="Event branding logo variations, typefaces, color palette, and supporting symbols" /><figcaption>Logo variations, typography, palette, and graphic language</figcaption></figure></section>}{isLettering && <section className="lettering-story"><figure className="lettering-cover"><img src="/portfolio/design/lettering/villains-lettering-01-cover.png" alt="Villains Lettering presentation cover" /></figure><div className="lettering-story-copy"><p className="eyebrow">Character-driven lettering</p><h2>Sharp, energetic forms inspired by Shego.</h2><p>The identity translates Shego’s confidence, angular costume details, and bright green plasma energy into a bold custom wordmark. The system develops from character research through hand sketches, refinement, and final applications.</p><dl><div><dt>Course</dt><dd>ART 323A</dd></div><div><dt>Process</dt><dd>Research, sketching, vector lettering</dd></div><div><dt>Applications</dt><dd>Apparel and merchandise</dd></div></dl><a href="/portfolio/documents/villains-lettering-final.pdf" target="_blank" rel="noreferrer">View the complete presentation ↗</a></div><div className="lettering-process-grid">{[{src:"/portfolio/design/lettering/villains-lettering-02-research.png",label:"Research and visual references"},{src:"/portfolio/design/lettering/villains-lettering-03-sketches.png",label:"Frameworks and concept sketches"},{src:"/portfolio/design/lettering/villains-lettering-04-final-drawing.png",label:"Final hand-drawn construction"},{src:"/portfolio/design/lettering/villains-lettering-05-vector-development.png",label:"Vector development and final lettering"}].map((page,index)=><figure key={page.src}><img src={page.src} alt={page.label} loading={index<2?"eager":"lazy"}/><figcaption>{page.label}</figcaption></figure>)}</div><figure className="lettering-mockup-board"><img src="/portfolio/design/lettering/villains-lettering-06-mockups.png" alt="Final Shego lettering applied to a hoodie and mug"/><figcaption>Final digital applications from the presentation</figcaption></figure></section>}{isVinyl && <VinylRecordShowcase items={items} />}{vinylDesigns.length > 0 && <div className="vinyl-design-row">{vinylDesigns.map((item) => <figure key={item.id}><img src={vinylDesignSource(item)} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{vinylMockups.length > 0 && <div className="vinyl-mockup-row">{vinylMockups.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{isTsaMain && <><TsaPhotoBooth /><div className="tsa-frame-card-row"><figure className="tsa-frame-only"><img src="/portfolio/design/tsa-end-of-year-frame-transparent.png" alt="TSA End of Year Dinner Night empty photo-booth frame" /></figure>{tsaStampCard && <figure className="tsa-main-stamp-card"><img src={tsaStampCard.src} alt={cleanTitle(tsaStampCard.title)} /></figure>}</div></>}{!isTsaMain && tsaStampCard && <figure className="tsa-main-stamp-card"><img src={tsaStampCard.src} alt={cleanTitle(tsaStampCard.title)} /></figure>}{tsaDesigns.length > 0 && <div className="tsa-shirt-row tsa-shirt-designs">{tsaDesigns.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{tsaPhotos.length > 0 && <div className="tsa-shirt-row tsa-shirt-photos">{tsaPhotos.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}<div className="gallery">{galleryItems.map((item, index) => <figure key={item.id} tabIndex={isBusinessIcons ? 0 : undefined}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} /><figcaption><span>{cleanTitle(item.title)}</span>{item.document && <a href={item.document} target="_blank" rel="noreferrer">Open full PDF ↗</a>}</figcaption></figure>)}</div></>}
-    {isKiosk && <section className="kiosk-figma-cta"><a href="https://www.figma.com/proto/UJSaAiWDkTUd4WQKT9gLi6/Boba-Kiosk?node-id=0-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1" target="_blank" rel="noreferrer"><small>Prototype</small><strong>Try the kiosk</strong><span>↗</span></a></section>}
+    {kind === "Photography" ? photographyGallery : <>{isBusinessSilhouettes && <section className="profile-use-case"><header><p className="eyebrow">Website application</p><h2>Designed for profiles without a photo.</h2><p>The silhouettes give directory profiles a consistent, professional fallback while keeping each person’s presentation welcoming and complete.</p></header><div className="profile-demo-grid">{items.map((item, index) => { const profiles = [{ name: "Student Name", focus: "Accounting & Finance" }, { name: "Faculty Name", focus: "Business Administration" }, { name: "Alumni Name", focus: "Professional Accounting" }]; const profile = profiles[index] ?? profiles[0]; return <article className="profile-demo-card" tabIndex={0} key={item.id}><div className="profile-avatar"><img src={item.src} alt="Profile silhouette placeholder" /></div><div className="profile-demo-copy"><p className="eyebrow">Profile placeholder</p><h3>{profile.name}</h3><p>Concentration: {profile.focus}</p><span>View profile <b>↗︎</b></span></div></article>; })}</div></section>}{isEventBranding && <section className="event-brand-story"><div className="event-logo-stage"><img src="/portfolio/design/event-branding/lunar-new-year-logo-transparent.png" alt="2027 Lunar New Year, Year of the Goat primary event logo" /></div><div className="event-brand-copy"><p className="eyebrow">Primary identity</p><h2>A joyful mark built from cultural symbols.</h2><p>The stacked logo combines bold, playful lettering with a goat-horn flourish, plum blossom, cloud curl, and Mickey-inspired silhouette. Warm red and golden yellow bring celebratory energy, while mint adds a welcoming contrast.</p><dl><div><dt>Concept</dt><dd>Friendliness, warmth, creativity</dd></div><div><dt>Type system</dt><dd>DoubleBass, Halcom Black, Agency FB</dd></div><div><dt>Supporting motifs</dt><dd>Lattice corners, clouds, waves, florals</dd></div></dl><a href="/portfolio/documents/event-branding-final.pdf" target="_blank" rel="noreferrer">View the complete brand presentation ↗︎</a></div><figure className="event-brand-board"><img src="/portfolio/design/event-branding/brand-system.jpg" alt="Event branding logo variations, typefaces, color palette, and supporting symbols" /><figcaption>Logo variations, typography, palette, and graphic language</figcaption></figure></section>}{isLettering && <section className="lettering-story"><figure className="lettering-cover"><img src="/portfolio/design/lettering/villains-lettering-01-cover.png" alt="Villains Lettering presentation cover" /></figure><div className="lettering-story-copy"><p className="eyebrow">Character-driven lettering</p><h2>Sharp, energetic forms inspired by Shego.</h2><p>The identity translates Shego’s confidence, angular costume details, and bright green plasma energy into a bold custom wordmark. The system develops from character research through hand sketches, refinement, and final applications.</p><dl><div><dt>Course</dt><dd>ART 323A</dd></div><div><dt>Process</dt><dd>Research, sketching, vector lettering</dd></div><div><dt>Applications</dt><dd>Apparel and merchandise</dd></div></dl><a href="/portfolio/documents/villains-lettering-final.pdf" target="_blank" rel="noreferrer">View the complete presentation ↗︎</a></div><div className="lettering-process-grid">{[{src:"/portfolio/design/lettering/villains-lettering-02-research.png",label:"Research and visual references"},{src:"/portfolio/design/lettering/villains-lettering-03-sketches.png",label:"Frameworks and concept sketches"},{src:"/portfolio/design/lettering/villains-lettering-04-final-drawing.png",label:"Final hand-drawn construction"},{src:"/portfolio/design/lettering/villains-lettering-05-vector-development.png",label:"Vector development and final lettering"}].map((page,index)=><figure key={page.src}><img src={page.src} alt={page.label} loading={index<2?"eager":"lazy"}/><figcaption>{page.label}</figcaption></figure>)}</div><figure className="lettering-mockup-board"><img src="/portfolio/design/lettering/villains-lettering-06-mockups.png" alt="Final Shego lettering applied to a hoodie and mug"/><figcaption>Final digital applications from the presentation</figcaption></figure></section>}{isVinyl && <VinylRecordShowcase items={items} />}{vinylDesigns.length > 0 && <div className="vinyl-design-row">{vinylDesigns.map((item) => <figure key={item.id}><img src={vinylDesignSource(item)} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{vinylMockups.length > 0 && <div className="vinyl-mockup-row">{vinylMockups.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{isTsaMain && <><TsaPhotoBooth /><div className="tsa-frame-card-row"><figure className="tsa-frame-only"><img src="/portfolio/design/tsa-end-of-year-frame-transparent.png" alt="TSA End of Year Dinner Night empty photo-booth frame" /></figure>{tsaStampCard && <figure className="tsa-main-stamp-card"><img src={tsaStampCard.src} alt={cleanTitle(tsaStampCard.title)} /></figure>}</div></>}{!isTsaMain && tsaStampCard && <figure className="tsa-main-stamp-card"><img src={tsaStampCard.src} alt={cleanTitle(tsaStampCard.title)} /></figure>}{tsaDesigns.length > 0 && <div className="tsa-shirt-row tsa-shirt-designs">{tsaDesigns.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}{tsaPhotos.length > 0 && <div className="tsa-shirt-row tsa-shirt-photos">{tsaPhotos.map((item) => <figure key={item.id}><img src={item.src} alt={cleanTitle(item.title)} /><figcaption>{cleanTitle(item.title)}</figcaption></figure>)}</div>}<div className="gallery">{galleryItems.map((item, index) => <figure key={item.id} tabIndex={isBusinessIcons ? 0 : undefined}><img src={item.src} alt={cleanTitle(item.title)} loading={index < 4 ? "eager" : "lazy"} /><figcaption><span>{cleanTitle(item.title)}</span>{item.document && <a href={item.document} target="_blank" rel="noreferrer">Open full PDF ↗︎</a>}</figcaption></figure>)}</div></>}
+    {kind === "Photography" && story?.approach && <PhotographyStory story={story} />}
+    {isKiosk && <section className="kiosk-figma-cta"><a href="https://www.figma.com/proto/UJSaAiWDkTUd4WQKT9gLi6/Boba-Kiosk?node-id=0-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1" target="_blank" rel="noreferrer"><small>Prototype</small><strong>Try the kiosk</strong><span>↗︎</span></a></section>}
   </main>;
 }
 
 function Contact({ onNavigate }: { onNavigate: (to: string) => void }) {
   const portrait = { src: "/portfolio/about-museum.JPG" };
-  return <main id="main" className="scrapbook-contact"><header className="scrapbook-contact-heading"><p className="eyebrow">Contact / About me</p><h1>Let’s make something<br /><em>good together.</em></h1></header><section className="scrapbook-card"><div className="scrapbook-paper"><p className="scrapbook-title">A little about me ♡</p><ul><li>Designer, photographer &amp; creative thinker.</li><li>Love experimenting with colors, typography, and new ideas.</li><li>Enjoy dancing, photography, and exploring new places.</li><li>Always curious and finding inspiration in little things.</li></ul><p className="scrapbook-signoff">and still making</p></div>{portrait && <figure className="scrapbook-photo"><span className="paperclip" aria-hidden="true" /><img src={portrait.src} alt="Portrait of Christy Ho" /><figcaption>hello, it’s me ✿</figcaption></figure>}</section><section className="contact-links-section"><nav className="contact-bubbles" aria-label="Contact links"><a className="contact-bubble bubble-email" href="mailto:szuhua.christyho@gmail.com"><span>Email me</span></a><a className="contact-bubble bubble-linkedin" href="https://www.linkedin.com/in/szuhua-christy-ho" target="_blank" rel="noreferrer"><span>LinkedIn</span></a><a className="contact-bubble bubble-instagram" href="https://www.instagram.com/c.pho_tos?utm_source=ig_web_button_share_sheet&mdxt=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer"><span>Instagram</span></a><Link className="contact-bubble bubble-resume" to="/resume" onNavigate={onNavigate}><span>Resume</span></Link></nav></section></main>;
+  return <main id="main" className="scrapbook-contact"><header className="scrapbook-contact-heading"><p className="eyebrow">Contact / About me</p><h1>Let’s make something<br /><em>good together.</em></h1></header><section className="scrapbook-card"><div className="scrapbook-paper"><p className="scrapbook-title">A little about me ♡︎</p><ul><li>Designer, photographer &amp; creative thinker.</li><li>Love experimenting with colors, typography, and new ideas.</li><li>Enjoy dancing, photography, and exploring new places.</li><li>Always curious and finding inspiration in little things.</li></ul><p className="scrapbook-signoff">and still making</p></div>{portrait && <figure className="scrapbook-photo"><span className="paperclip" aria-hidden="true" /><img src={portrait.src} alt="Portrait of Christy Ho" /><figcaption>hello, it’s me ✿</figcaption></figure>}</section><section className="contact-links-section"><nav className="contact-bubbles" aria-label="Contact links"><a className="contact-bubble bubble-email" href="mailto:szuhua.christyho@gmail.com"><span>Email me</span></a><a className="contact-bubble bubble-linkedin" href="https://www.linkedin.com/in/szuhua-christy-ho" target="_blank" rel="noreferrer"><span>LinkedIn</span></a><a className="contact-bubble bubble-instagram" href="https://www.instagram.com/c.pho_tos?utm_source=ig_web_button_share_sheet&mdxt=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer"><span>Instagram</span></a><Link className="contact-bubble bubble-resume" to="/resume" onNavigate={onNavigate}><span>Resume</span></Link></nav></section></main>;
 }
 
 function Resume() {
-  return <main id="main" className="resume-pdf-page"><header><div><p className="eyebrow">Résumé / curriculum vitae</p><h1>Christy Ho</h1></div><a href="/portfolio/documents/christy-ho-resume.pdf" target="_blank" rel="noreferrer">Open or download PDF ↗</a></header><iframe src="/portfolio/documents/christy-ho-resume.pdf" title="Christy Ho résumé" /></main>;
+  return <main id="main" className="resume-pdf-page"><header><div><p className="eyebrow">Résumé / curriculum vitae</p><h1>Christy Ho</h1></div><a href="/portfolio/documents/christy-ho-resume.pdf" target="_blank" rel="noreferrer">Open or download PDF ↗︎</a></header><iframe src="/portfolio/documents/christy-ho-resume.pdf" title="Christy Ho résumé" /></main>;
 }
 
-function NotFound({ onNavigate }: { onNavigate: (to: string) => void }) { return <main id="main" className="not-found"><FlowerLogo variant="flower" /><h1>That page wandered off.</h1><Link to="/" onNavigate={onNavigate}>Return home →</Link></main>; }
+function NotFound({ onNavigate }: { onNavigate: (to: string) => void }) { return <main id="main" className="not-found"><FlowerLogo variant="flower" /><h1>That page wandered off.</h1><Link to="/" onNavigate={onNavigate}>Return home →︎</Link></main>; }
 
 function Footer({ onNavigate }: { onNavigate: (to: string) => void }) {
   const footerRef = useRef<HTMLElement>(null);
@@ -908,7 +1116,7 @@ function Footer({ onNavigate }: { onNavigate: (to: string) => void }) {
     footerRef.current?.style.setProperty("--garden-wind", wind.toFixed(2));
     footerRef.current?.style.setProperty("--garden-lift", lift.toFixed(2));
   };
-  return <footer className="interactive-footer" ref={footerRef} onPointerMove={moveGarden} onPointerLeave={() => { footerRef.current?.style.setProperty("--garden-wind", "0"); footerRef.current?.style.setProperty("--garden-lift", "0"); }}><div className="footer-cta-wrap"><p className="eyebrow">Have something in mind?</p><Link className="footer-cta" to="/contact" onNavigate={onNavigate}>Let’s make something good <span>↗</span></Link></div><div className="footer-info"><div className="footer-intro"><Link className="brand" to="/" onNavigate={onNavigate}><FlowerLogo variant="compact" /><span>Christy Ho</span></Link><p>I make things, try things, change things, and sometimes surprise myself.</p><small>© {new Date().getFullYear()} Christy Ho</small></div><nav aria-label="Footer navigation"><div><h2>Explore</h2><Link to="/photography" onNavigate={onNavigate}>Photography</Link><Link to="/design" onNavigate={onNavigate}>Graphic design</Link><Link to="/tech" onNavigate={onNavigate}>Creative Tech</Link></div><div><h2>Say hello</h2><Link to="/contact" onNavigate={onNavigate}>Contact</Link><a href="mailto:szuhua.christyho@gmail.com">Email</a><a href="https://www.linkedin.com/in/christy-ho" target="_blank" rel="noreferrer">LinkedIn</a></div></nav></div><div className="footer-garden" aria-hidden="true">{flowers.map(([left, height, color], index) => <span className="garden-flower" key={left} style={{ left: `${left}%`, height: `${height}%`, color, "--flower-index": index } as React.CSSProperties}><i className="garden-stem" /><FlowerLogo variant="flower" /><i className="garden-leaf garden-leaf-left" /><i className="garden-leaf garden-leaf-right" /></span>)}</div></footer>;
+  return <footer className="interactive-footer" ref={footerRef} onPointerMove={moveGarden} onPointerLeave={() => { footerRef.current?.style.setProperty("--garden-wind", "0"); footerRef.current?.style.setProperty("--garden-lift", "0"); }}><div className="footer-cta-wrap"><p className="eyebrow">Have something in mind?</p><Link className="footer-cta" to="/contact" onNavigate={onNavigate}>Let’s make something good <span>↗︎</span></Link></div><div className="footer-info"><div className="footer-intro"><Link className="brand" to="/" onNavigate={onNavigate}><FlowerLogo variant="compact" /><span>Christy Ho</span></Link><p>I make things, try things, change things, and sometimes surprise myself.</p><small>© {new Date().getFullYear()} Christy Ho</small></div><nav aria-label="Footer navigation"><div><h2>Explore</h2><Link to="/work" onNavigate={onNavigate}>All Work</Link></div><div><h2>Say hello</h2><Link to="/contact" onNavigate={onNavigate}>Contact</Link><a href="mailto:szuhua.christyho@gmail.com">Email</a><a href="https://www.linkedin.com/in/christy-ho" target="_blank" rel="noreferrer">LinkedIn</a></div></nav></div><div className="footer-garden" aria-hidden="true">{flowers.map(([left, height, color], index) => <span className="garden-flower" key={left} style={{ left: `${left}%`, height: `${height}%`, color, "--flower-index": index } as React.CSSProperties}><i className="garden-stem" /><FlowerLogo variant="flower" /><i className="garden-leaf garden-leaf-left" /><i className="garden-leaf garden-leaf-right" /></span>)}</div></footer>;
 }
 
 export default function App() {
@@ -918,9 +1126,10 @@ export default function App() {
   useEffect(() => { document.title = `${route.collection ?? (route.path === "/" ? "Portfolio" : route.path.slice(1))} — Christy Ho`; }, [route]);
   const page = useMemo(() => {
     if (route.path === "/") return <Home onNavigate={navigate} />;
-    if (route.path === "/photography") return <WorkIndex kind="Photography" title="Photography" intro="Portraits, film, and quiet visual notes made with patience, play, and attention to the in-between." onNavigate={navigate} />;
-    if (route.path === "/design") return <WorkIndex kind="Design" title="Graphic Design" intro="Identity systems, editorial work, lettering, campaigns, and objects designed to be held onto." onNavigate={navigate} />;
-    if (route.path === "/tech") return <WorkIndex kind="Tech" title="Creative Tech" intro="Creative code and interactive work where systems become expressive, tactile, and a little unexpected." onNavigate={navigate} />;
+    const workFilter = (Object.keys(workReturnPaths) as WorkFilter[]).find((filter) => workReturnPaths[filter] === route.path);
+    if (workFilter || route.path === "/design") {
+      return <UnifiedWorkPage key={route.path} onNavigate={navigate} initialFilter={workFilter} />;
+    }
     if (route.path === "/contact") return <Contact onNavigate={navigate} />;
     if (route.path === "/resume") return <Resume />;
     if (route.path === "/folder" && route.collection) return <FolderPage folder={route.collection} onNavigate={navigate} />;

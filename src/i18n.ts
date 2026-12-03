@@ -1,11 +1,38 @@
 export const zhTW: Record<string, string> = {
+  "An editorial exploration of Y2K culture, technology, and identity.": "以雜誌編輯設計探索千禧年代的文化、科技與身分認同。",
+  "Apparel designed for the CSUF Taiwanese Student Association.": "為加州州立大學富勒頓分校臺灣學生會設計的服裝。",
+  "A graduation portrait story shaped by architecture and natural light.": "以校園建築與自然光記錄畢業時刻的人像系列。",
+  "A code-generated vinyl package inspired by ILLIT’s song “BOMB.”": "以 ILLIT 的歌曲〈BOMB〉為靈感，透過程式生成的黑膠唱片包裝。",
+  "A festive visual identity built around Lunar New Year symbols.": "以農曆新年象徵為核心打造的節慶視覺識別。",
+  "Back to Work": "返回作品列表",
+  "Rolla: Film Photography Packaging": "Rolla：底片攝影用品包裝設計",
+  "Rolla:": "Rolla：",
+  "Film Photography Packaging": "底片攝影用品包裝設計",
+  "The Summer I Turned Pretty: Trilogy Cover Design": "《我變美的那個夏天》：三部曲封面設計",
+  "The Summer I Turned Pretty:": "《我變美的那個夏天》：",
+  "Trilogy Cover Design": "三部曲封面設計",
+  "Print Design / Book Covers & Dust Jackets": "印刷設計／書封與書衣",
+  "The Rolla lineup": "Rolla 產品系列",
+  "The trilogy in print": "三部曲印刷成品",
+  "Packaging details": "包裝細節",
+  "Covers, jackets & spines": "書封、書衣與書脊",
+  "Flat packaging artwork": "包裝平面展開圖",
+  "Flat cover artwork": "書衣平面展開圖",
+  "A coordinated packaging system for film stocks and photography accessories.": "為底片與攝影配件打造的系列包裝設計。",
+  "Rolla is a packaging system for film photography products. Bold typography and a shared graphic language bring the line together, while distinct colors and box formats help distinguish film stocks from equipment and accessories.": "Rolla 是為底片攝影用品打造的系列包裝。醒目的字體與一致的圖像風格串起整個系列，並以不同的色彩與盒型區分底片、器材與配件。",
+  "A three-volume cover and dust jacket redesign for Jenny Han’s The Summer I Turned Pretty trilogy. Handwritten lettering and seaside motifs tie the books together, while mint, pink, and lavender give each title its own identity. The printed set carries the design across the fronts, backs, spines, and inside flaps.": "為珍妮・韓的《我變美的那個夏天》三部曲重新設計書封與書衣。手寫字體和海濱圖案貫穿全套作品，薄荷綠、粉紅與薰衣草紫則為每冊建立各自的特色。印刷成品將設計延伸至封面、封底、書脊與書衣摺口。",
+  "Branding & Merchandise": "品牌與周邊設計",
+  "Packaging Design": "包裝設計",
+  "Print & Editorial": "印刷與編輯設計",
+  "Digital Illustration": "數位插畫",
+  "Custom Lettering": "客製字體設計",
   "Home": "首頁", "Work": "作品", "Contact": "聯絡", "Back": "返回", "Go back to the previous page": "返回上一頁", "Portfolio": "作品集", "Photography": "攝影", "Graphic Design": "平面設計", "Tech / UI·UX": "科技／UI·UX",
   "Designer · Photographer · Creative Technologist": "設計師・攝影師・創意科技工作者",
   "Visual stories shaped with curiosity,": "以好奇心塑造視覺故事，", "care, and a little bit of play.": "用心，也保留一點玩心。",
-  "Discover my work": "探索我的作品", "move around": "移動游標", "leave a little trail": "留下小小軌跡", "tap anywhere to reveal a photo ✦": "點一下任意位置，揭開一張照片 ✦", "hello, it’s me ♡": "嗨，這是我 ♡",
+  "Discover my work": "探索我的作品", "move around": "移動游標", "leave a little trail": "留下小小軌跡", "tap anywhere to reveal a photo ✦": "點一下任意位置，揭開一張照片 ✦", "hello, it’s me ♡︎": "嗨，這是我 ♡︎",
   "Selected archive / 2024—2026": "精選作品／2024—2026", "Three ways of": "三種觀看方式", "seeing.": "看見。",
   "Choose a folder. Each one opens into a different side of my practice.": "選擇一個資料夾，看看我不同面向的創作。",
-  "Portraits · Digital · Film": "人像・數位・底片", "Identity · Editorial · Lettering": "識別・編輯・字體設計", "Creative code · Experiments": "創意程式・互動實驗", "Identity": "識別設計", "Editorial": "編輯設計", "Creative code": "創意程式", "Open folder": "開啟資料夾", "Open folder ↗": "開啟資料夾 ↗", "Tap to preview ↗": "點一下預覽 ↗", "Tap again to open ↗": "再點一下開啟 ↗", "Open collection ↗": "開啟系列 ↗",
+  "Portraits · Digital · Film": "人像・數位・底片", "Identity · Editorial · Lettering": "識別・編輯・字體設計", "Creative code · Experiments": "創意程式・互動實驗", "Identity": "識別設計", "Editorial": "編輯設計", "Creative code": "創意程式", "Open folder": "開啟資料夾", "Open folder ↗︎": "開啟資料夾 ↗︎", "Tap to preview ↗︎": "點一下預覽 ↗︎", "Tap again to open ↗︎": "再點一下開啟 ↗︎", "Open collection ↗︎": "開啟系列 ↗︎",
   "Inside the process": "創作過程", "A small studio for": "一間小小工作室，", "big curiosity.": "裝著大大的好奇心。",
   "Tap the cards to move through the way I find, collect, and shape an idea.": "點選卡片，看看我如何發現、收集並塑造一個想法。",
   "Notice": "觀察", "Collect": "收集", "Make": "創作", "Look closer.": "再靠近一點。", "Keep the good bits.": "留下美好的片段。", "Give it a form.": "讓想法成形。",
@@ -47,7 +74,7 @@ export const zhTW: Record<string, string> = {
   "Icons & Silhouettes": "圖示與人物剪影", "Icon Design / Digital Illustration / Web Design": "圖示設計／數位插畫／網頁設計", "Accounting icon system": "會計圖示系統", "Profile silhouettes / Website application": "人物剪影／網站應用", "Website application": "網站應用", "Designed for profiles without a photo.": "為沒有照片的個人檔案而設計。", "Profile placeholder": "個人檔案預設圖", "View profile": "查看個人檔案",
   "IDLE:": "《IDLE》：", "IDLE: Y2K Magazine": "《IDLE》：Y2K 雜誌", "Editorial Design / Typography": "編輯設計／字體設計", "Editorial Direction": "編輯方向", "Magazine in context": "雜誌情境展示", "Select a spread to explore the publication.": "選擇一個跨頁，探索這本刊物。", "Turn the pages, zoom into the layouts, or view the magazine in fullscreen.": "翻閱頁面、放大版面，或以全螢幕瀏覽雜誌。",
   "Cultural T-Shirt Design": "文化 T 恤設計", "Cultural Stickers Design": "文化貼紙設計", "Photobooth & Stamp Cards": "拍貼框與集章卡", "Lunar New Year Event Branding": "農曆新年活動品牌設計", "Shego: Villain Lettering": "Shego：反派角色字體設計", "Typography 101 Brochure": "字體設計 101 摺頁", "MILK+T: Boba Kiosk Design": "MILK+T：手搖飲自助點餐機設計", "Generative Vinyl Design": "生成式黑膠唱片設計", "Drink (Shot) Dispenser": "飲品定量分配器",
-  "View project ↗": "查看專案 ↗", "View section ↗": "查看分類 ↗", "Open full PDF ↗": "開啟完整 PDF ↗", "Open or download PDF ↗": "開啟或下載 PDF ↗", "View the complete presentation ↗": "查看完整簡報 ↗", "View the complete brand presentation ↗": "查看完整品牌簡報 ↗", "Scroll the film": "滑動底片", "← drag →": "← 拖曳 →", "Select a profile": "選擇個人檔案", "Live directory preview": "即時名錄預覽", "Close lightbox": "關閉圖片檢視", "Previous photograph": "上一張照片", "Next photograph": "下一張照片", "Scroll back to the top": "回到頁面頂端"
+  "View project ↗︎": "查看專案 ↗︎", "View section ↗︎": "查看分類 ↗︎", "Open full PDF ↗︎": "開啟完整 PDF ↗︎", "Open or download PDF ↗︎": "開啟或下載 PDF ↗︎", "View the complete presentation ↗︎": "查看完整簡報 ↗︎", "View the complete brand presentation ↗︎": "查看完整品牌簡報 ↗︎", "Scroll the film": "滑動底片", "←︎ drag →︎": "←︎ 拖曳 →︎", "Select a profile": "選擇個人檔案", "Live directory preview": "即時名錄預覽", "Close lightbox": "關閉圖片檢視", "Previous photograph": "上一張照片", "Next photograph": "下一張照片", "Scroll back to the top": "回到頁面頂端"
   ,"D E S I G N · C R E A T E · C A P T U R E": "設 計・創 作・記 錄"
   ,"Making things worth seeing and moments worth keeping.": "創造值得被看見的作品，也收藏值得被留下的片刻。"
   ,"Hi, I'm Christy! I love bringing ideas to life through graphic design, UI/UX, and creative projects. I enjoy playing with colors, typography, and interactive elements to create designs that feel fun, thoughtful, and full of personality.": "嗨，我是 Christy！我喜歡透過平面設計、UI／UX 與各種創意專案，讓想法真正成形。我也喜歡玩轉色彩、字體與互動元素，創造有趣、細膩又充滿個性的設計。"
@@ -62,16 +89,16 @@ export const zhTW: Record<string, string> = {
   ,"I make things, try things, change things, and sometimes surprise myself.": "我創作、嘗試、調整，也偶爾給自己一個驚喜。"
   ,"C — Create ✦": "C — 創作 ✦"
   ,"I love playing with colors, trying different ideas, and making things that feel like me.": "我喜歡玩轉色彩、嘗試不同想法，做出真正像自己的作品。"
-  ,"H — Hi, It's Me! ♡": "H — 嗨，是我！♡"
+  ,"H — Hi, It's Me! ♡︎": "H — 嗨，是我！♡︎"
   ,"Hey, I'm Christy! Just someone who loves being creative and making a little bit of everything.": "嗨，我是 Christy！一個喜歡發揮創意，也喜歡什麼都做一點的人。"
   ,"✿ — Little Moments": "✿ — 小小片刻"
   ,"I love taking photos, exploring new places, and capturing memories I can look back on.": "我喜歡拍照、探索新的地方，也喜歡記錄日後能回味的回憶。"
-  ,"♥ — Things I Love": "♥ — 我喜歡的事"
+  ,"♥︎ — Things I Love": "♥︎ — 我喜歡的事"
   ,"Dancing, photography, spending time with my favorite people, and all the little things that make me happy.": "跳舞、攝影、和喜歡的人相處，還有所有讓我快樂的小事。"
   ,"C — Create ✦\n\"I love playing with colors, trying different ideas, and making things that feel like me.\"": "C — 創作 ✦\n「我喜歡玩轉色彩、嘗試不同想法，做出真正像自己的作品。」"
-  ,"H — Hi, It's Me! ♡\n\"Hey, I'm Christy! Just someone who loves being creative and making a little bit of everything.\"": "H — 嗨，是我！♡\n「嗨，我是 Christy！一個喜歡發揮創意，也喜歡什麼都做一點的人。」"
+  ,"H — Hi, It's Me! ♡︎\n\"Hey, I'm Christy! Just someone who loves being creative and making a little bit of everything.\"": "H — 嗨，是我！♡︎\n「嗨，我是 Christy！一個喜歡發揮創意，也喜歡什麼都做一點的人。」"
   ,"✿ — Little Moments\n\"I love taking photos, exploring new places, and capturing memories I can look back on.\"": "✿ — 小小片刻\n「我喜歡拍照、探索新的地方，也喜歡記錄日後能回味的回憶。」"
-  ,"♥ — Things I Love\n\"Dancing, photography, spending time with my favorite people, and all the little things that make me happy.\"": "♥ — 我喜歡的事\n「跳舞、攝影、和喜歡的人相處，還有所有讓我快樂的小事。」"
+  ,"♥︎ — Things I Love\n\"Dancing, photography, spending time with my favorite people, and all the little things that make me happy.\"": "♥︎ — 我喜歡的事\n「跳舞、攝影、和喜歡的人相處，還有所有讓我快樂的小事。」"
   ,"Graphic design": "平面設計"
   ,"Concept & Photography Approach": "概念與攝影方法"
   ,"Cultural details": "文化細節"
@@ -240,6 +267,13 @@ export const zhTW: Record<string, string> = {
   ,"See the dispenser in action.": "觀看分配器實際運作。"
   ,"Press play to watch the working prototype.": "按下播放鍵，觀看原型實際運作。"
   ,"Your browser does not support embedded video.": "您的瀏覽器不支援內嵌影片。"
+  ,"Selected Work": "精選作品"
+  ,"Selected work": "精選作品"
+  ,"View all work ↗︎": "查看所有作品 ↗︎"
+  ,"Ideas made visible,": "讓想法清晰可見，"
+  ,"stories worth keeping.": "讓故事值得珍藏。"
+  ,"Explore graphic design, photography, and creative technology in one place.": "在同一處探索平面設計、攝影與創意科技。"
+  ,"All": "全部"
 };
 
 export function translateToZh(value: string) {
@@ -254,8 +288,8 @@ export function translateToZh(value: string) {
     .replace(/^(\d+) collections?$/i, "$1 個系列")
     .replace(/^(\d+) photographs$/i, "$1 張照片")
     .replace(/^(\d+) pieces?$/i, "$1 件作品")
-    .replace(/^(\d+) projects? ↓$/i, "$1 個專案 ↓")
-    .replace(/^(\d+) project folders? ↓$/i, "$1 個專案資料夾 ↓")
+    .replace(/^(\d+) projects? ↓︎$/i, "$1 個專案 ↓︎")
+    .replace(/^(\d+) project folders? ↓︎$/i, "$1 個專案資料夾 ↓︎")
     .replace(/Open collection/gi, "開啟系列")
     .replace(/View section/gi, "查看分類")
     .replace(/All graphic design/gi, "所有平面設計");
