@@ -1,4 +1,5 @@
 export const zhTW: Record<string, string> = {
+  "View all work": "查看所有作品",
   "An editorial exploration of Y2K culture, technology, and identity.": "以雜誌編輯設計探索千禧年代的文化、科技與身分認同。",
   "Apparel designed for the CSUF Taiwanese Student Association.": "為加州州立大學富勒頓分校臺灣學生會設計的服裝。",
   "A graduation portrait story shaped by architecture and natural light.": "以校園建築與自然光記錄畢業時刻的人像系列。",
